@@ -20,6 +20,46 @@ When the user opens an original video, build a source descriptor from informatio
 
 Do not rely on title alone. Titles may be abbreviated, translated, misspelled, or reused.
 
+
+### Exact version and performance identity
+
+A reaction must match the **specific recording, edit or performance** currently playing. Matching the same song, artist, film, episode or event name is not enough. Treat version identity as a separate verification dimension, not as a small title-ranking bonus.
+
+Build a version descriptor wherever the source and permitted metadata make it possible:
+
+- Recording type: studio recording, official music video, live performance, live broadcast, acoustic session, rehearsal, cover, remix, mashup, instrumental, lyric video, official audio or other version.
+- Exact performance identity: event/festival/show name, venue, city, date/year, tour/leg, broadcast or session identifier, and performer lineup where available.
+- Release/edit identity: album/single release, edition, remaster/remix, radio edit, extended version, clean/explicit edit, alternate cut, director's cut, regional edit, dubbed/subtitled version or other known variant.
+- Runtime and structure: duration, intro/outro, opening and ending cues, segment order, distinctive transitions and any known cuts.
+- Stable platform video ID or canonical source URL, plus audio/visual fingerprints from multiple distinctive sections.
+
+For music, for example, a reaction to the studio track must not be treated as a match for a live concert performance. A reaction to one live performance must not be substituted with a reaction to a different concert, festival, date, acoustic rendition or cover just because the song is the same. The same principle applies to alternate edits and versions of other media.
+
+#### Version-aware search
+
+- Include exact performance/release identifiers in search queries: event, venue, year/date, tour, session, version label and distinctive source title.
+- Search for the precise source URL or video ID when the provider supports it.
+- Expand to alternate spellings and known aliases, but do not silently broaden from one version to every version of the underlying work.
+- If the source is a live show, explicitly search for reactions to that live show/performance, not generic reactions to the song.
+- Keep broader same-work results in a separate possible-alternatives list; never mix them into the exact-match shortlist.
+
+#### Version verification and admission gates
+
+- Compare multiple audio-fingerprint windows against the actual source recording. Shared lyrics, melody or a common backing track are not enough to prove the same recording.
+- Compare multiple visual scenes, camera angles, stage/background details, clothing, set list/order, on-screen graphics and performance cues when available. For other media, compare distinctive scenes and edit order.
+- Check transcript/captions and metadata for performance or edition identifiers, but treat title/description claims as supporting evidence rather than proof.
+- Require consistent evidence that the candidate contains the same specific version. If the evidence only proves the same song/work, classify it as **same work, different or unconfirmed version** and do not auto-add it.
+- If a candidate reacts to several versions or switches between versions, mark the matching time ranges and only allow it under a clearly labelled partial/mixed-version approval.
+- Never estimate a precise sync offset by matching a different recording of the same song. Similar tempo or lyrics can create false alignment.
+- If the exact version cannot be established confidently, leave the candidate out of automatic wall population and ask the user to approve it as an alternative version if they want.
+
+The user should be able to choose a strictness setting:
+- **Exact version only (default):** same recording/performance/edit required; uncertain or different versions are excluded from automatic selection.
+- **Allow close alternatives:** show different performances/edits in a separate review group, clearly labelled with the difference; never present them as exact matches.
+- **Manual choice:** allow the user to select a different version deliberately.
+
+Version identity is a hard gate for automatic selection. Familiarity, creator preference, popularity, high general similarity or a good sync estimate must never override it.
+
 ## 2. Query generation
 
 Generate a compact set of diverse queries, prioritised from precise to broad:
