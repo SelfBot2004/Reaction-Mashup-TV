@@ -64,6 +64,19 @@ The intended reaction wall supports **1 to 16 reactor videos**, alongside one or
 - Adapt quality per device and load: reduce reactor resolution/frame rate or active decoder count before degrading the original. A selected/focused reactor may receive a higher resolution when resources allow. Record actual supported decoder counts during testing rather than hard-coding an assumed maximum.
 - Test 1, 2, 4, 8 and 16 reactors on the actual TV, measuring dropped frames, decoder failures, buffering, sync drift, memory and thermal behaviour. Ethernet improves connection consistency but cannot remove decoder or CPU limits.
 
+
+## Automatic detection and adaptive operation
+
+- The wall should auto-detect Android TV model/build, memory pressure, available hardware video decoders and supported codec profiles, then validate real concurrent decoder capacity with a staged test. Reported codec support alone is not enough to assume a given number of simultaneous streams.
+- Measure live network performance from the TV's actual playback path: throughput, latency/jitter where available, stalls, time-to-first-frame and rebuffering. Treat external speed-test figures as context, not a guarantee.
+- Automatically choose the highest stable reactor quality and count while reserving resources for the original. Start high-count walls conservatively at 480p; promote to 720p only after sustained healthy playback. Reduce reactor load before reducing original quality.
+- Re-check on output-route changes, network degradation, thermal/memory pressure, decoder errors and stream-count changes. Use hysteresis/cooldowns and gradual recovery to avoid quality oscillation.
+- Continuously validate each reaction's content alignment using timestamps plus audio fingerprint/correlation and visual scene checks where available. Track per-reactor offset confidence, drift, A/V skew, buffering, dropped frames and decoder health.
+- Detect wrong-scene alignment, timeline discontinuities, ad insertion, source changes, pause/resume, seeks and speed changes. Recalculate offsets when the master source/timeline changes; never blindly reuse stale offsets.
+- Automatically mute and resynchronise an out-of-sync reactor; park it after repeated failures. A single failed tile must never interrupt the original video or soundtrack.
+- Display unobtrusive per-tile sync/health status and the current automatic quality/concurrency mode. Low-confidence matches must remain muted or request user correction rather than guessing.
+- See [REACTION_AUDIO_SYNC_DESIGN.md](REACTION_AUDIO_SYNC_DESIGN.md) for the detailed calibration, matching, monitoring and recovery design. These remain design requirements until implemented and tested.
+
 ## Technical caution
 
 Do not assume that the existing single-video YouTube playback path can be multiplied into 17 independent streams. Validate supported playback access, API terms, content rights, decoder capacity and audio routing before implementing the full experience.
