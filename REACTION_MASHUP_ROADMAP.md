@@ -81,6 +81,7 @@ The intended reaction wall supports **1 to 16 reactor videos**, alongside one or
 
 - Find reactions to the exact original video using title/creator/transcript query expansion and permitted platform search sources.
 - Require exact-version matching: a live-show source must match that specific performance (not the studio track or another concert), and alternate edits/releases/recordings must be distinguished. Uncertain versions stay out of automatic selection and appear separately as labelled alternatives for user approval.
+- Use song/artist credits, original-source links and any credited event/venue/date in candidate descriptions as additional evidence. A song-credit match alone must never prove an exact recording or live performance; verify the actual candidate content as well.
 - Verify candidates using multiple independent signals: metadata/transcript sequence, multi-window audio fingerprints, visual scene matching and consistent editorial offsets.
 - Rank by verified source match and offset confidence first; popularity is only a minor tie-breaker. Deduplicate re-uploads and diversify creators.
 - Optionally apply a modest, opt-in familiarity boost to creators/channels in the user's connected or supplied watch history. Keep source verification as a hard gate, explain the boost, and provide controls to pause/clear it or discover new creators.
