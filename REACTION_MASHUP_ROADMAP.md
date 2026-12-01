@@ -47,10 +47,22 @@ The intended reaction wall supports **1 to 16 reactor videos**, alongside one or
 - Preserve the original audio path and channel layout where supported. Avoid unnecessary transcoding, forced mono, pitch/time processing, echo/reverb and clipping.
 - Acceptance tests must measure A/V skew and long-run drift across startup, seek, pause/resume, buffering and source replacement. A claim of perfect sync on every TV/network is not technically honest; the goal is continuous detection and automatic recovery.
 - Reactor speech should fade in/out automatically using voice-activity detection, with smooth transitions and manual overrides; all active reactors should be loudness-matched for consistent perceived speech level.
+- In pause-to-talk mode, pausing the original freezes its picture and stops its soundtrack while selected reactor video/commentary continues; resynchronise reactors before returning to normal playback.
+- Fade the original soundtrack in over 2–3 seconds at the start of a new session; do not add an outro or end fade.
 - Commentary should sit below the original music but remain intelligible. The original soundtrack stays the priority and is never ducked by default; optional gentle ducking can be enabled by the user.
 - A layered fallback must protect the original playback: full wall → reduced resolution/frame rate/reactor count → audio-first or one-reaction mode → original-only safe mode. Failed/out-of-sync reactors are muted and isolated; the original audio must continue uninterrupted.
 - See [REACTION_AUDIO_SYNC_DESIGN.md](REACTION_AUDIO_SYNC_DESIGN.md) for speech detection, loudness matching, multi-speaker handling and recovery rules.
 - Detailed design and acceptance criteria: [REACTION_AUDIO_SYNC_DESIGN.md](REACTION_AUDIO_SYNC_DESIGN.md). These are requirements only; the wall currently remains a UI preview without connected playback or audio routing.
+
+
+## Target TV profile and adaptive stream quality
+
+- Current test target: **Digihome 50T21UHDA**, 50-inch 4K UHD panel, Android TV 11 (Cosmos), connected over Ethernet.
+- The reported Google speed test was **339.7 Mbps download, 107.6 Mbps upload and 8 ms latency**. This is ample network headroom if the measurement was taken on the TV itself; it does not establish the TV's video-decoder or memory capacity.
+- Available third-party board references associate this model with a Vestel 17MB170 mainboard, but the exact SoC, RAM and simultaneous hardware-decoder limits are not yet verified. Do not infer 16-stream capability from the board identification alone.
+- Start reactor streams at **480p** for the initial 16-tile profile. Promote to **720p** only when runtime tests show stable frame delivery, memory/CPU headroom, low buffering and acceptable sync. Keep the original video at the best sustainable quality and prioritise it over reactor resolution.
+- Adapt quality per device and load: reduce reactor resolution/frame rate or active decoder count before degrading the original. A selected/focused reactor may receive a higher resolution when resources allow. Record actual supported decoder counts during testing rather than hard-coding an assumed maximum.
+- Test 1, 2, 4, 8 and 16 reactors on the actual TV, measuring dropped frames, decoder failures, buffering, sync drift, memory and thermal behaviour. Ethernet improves connection consistency but cannot remove decoder or CPU limits.
 
 ## Technical caution
 
