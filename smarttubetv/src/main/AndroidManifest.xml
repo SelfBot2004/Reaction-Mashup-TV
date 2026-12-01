@@ -232,8 +232,15 @@
             android:launchMode="singleTop"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"
             android:screenOrientation="landscape"
-            android:exported="false"
-            android:theme="@style/App.Theme.Leanback.Player"/>
+            android:exported="true"
+            android:label="Reaction Wall Preview"
+            android:theme="@style/App.Theme.Leanback.Player">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
 
         <!-- BEGIN Launchers (used inside tvQuickActions. Don't rename them or move!) -->
 
