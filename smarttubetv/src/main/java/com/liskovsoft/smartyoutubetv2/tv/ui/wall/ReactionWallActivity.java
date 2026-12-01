@@ -199,6 +199,9 @@ public class ReactionWallActivity extends Activity {
         view.setClickable(true);
         view.setGravity(Gravity.CENTER);
         view.setBackground(background(PANEL, Color.rgb(54, 66, 83), 7));
+        view.setOnFocusChangeListener((v, focused) ->
+                v.setBackground(background(focused ? Color.rgb(34, 49, 62) : PANEL,
+                        focused ? ACCENT : Color.rgb(54, 66, 83), focused ? 10 : 7)));
         view.setMinWidth(dp(38));
         view.setMinHeight(dp(32));
         return view;
