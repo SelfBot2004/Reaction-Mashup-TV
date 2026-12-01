@@ -52,7 +52,7 @@ public class ReactionWallActivity extends Activity {
 
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = text("REACTION MASHUP", 18, Color.WHITE, true);
+        TextView title = text("REACTION MASHUP TV", 18, Color.WHITE, true);
         header.addView(title, new LinearLayout.LayoutParams(0, dp(32), 1));
         header.addView(text("UP TO 16 REACTORS", 11, ACCENT, true));
         root.addView(header);
@@ -64,13 +64,15 @@ public class ReactionWallActivity extends Activity {
         mainSource.setFocusableInTouchMode(true);
         mainSource.setClickable(true);
         mainSource.setBackground(background(Color.rgb(24, 48, 51), ACCENT, 10));
-        TextView sourceTitle = text("ORIGINAL VIDEO", 15, Color.WHITE, true);
-        TextView sourceDetail = text("Main source • primary soundtrack", 10,
+        String sourceTitleValue = getIntent().getStringExtra("reaction_wall_video_title");
+        TextView sourceTitle = text(sourceTitleValue != null && !sourceTitleValue.isEmpty()
+                ? sourceTitleValue : "ORIGINAL VIDEO", 15, Color.WHITE, true);
+        TextView sourceDetail = text("Selected original • preview only", 10,
                 Color.rgb(174, 194, 202), false);
         mainSource.addView(sourceTitle);
         mainSource.addView(sourceDetail);
         mainSource.setOnClickListener(v ->
-                status.setText("Original video selected • main audio source"));
+                status.setText("Original source selected • preview only"));
         mainSource.setOnFocusChangeListener((v, focused) -> {
             v.setBackground(background(focused ? Color.rgb(34, 59, 61)
                     : Color.rgb(24, 48, 51), ACCENT, focused ? 14 : 10));
@@ -116,7 +118,7 @@ public class ReactionWallActivity extends Activity {
         gridParams.bottomMargin = dp(2);
         root.addView(reactorGrid, gridParams);
 
-        status = text("Select a reactor • OK to add a source • BACK to exit",
+        status = text("PREVIEW ONLY • Reactor playback and source selection are not connected yet",
                 11, Color.rgb(180, 192, 207), false);
         status.setGravity(Gravity.CENTER_VERTICAL);
         root.addView(status, new LinearLayout.LayoutParams(
@@ -140,7 +142,7 @@ public class ReactionWallActivity extends Activity {
             addReactorTile(i, (i - 1) / columns, (i - 1) % columns,
                     columns, rows);
         }
-        status.setText("Showing " + reactorCount + " reactor"
+        status.setText("PREVIEW ONLY • " + reactorCount + " reactor"
                 + (reactorCount == 1 ? "" : "s") + " • maximum 16");
         if (reactorGrid.getChildCount() > 0) {
             int focusIndex = Math.min(selectedReactor - 1,
