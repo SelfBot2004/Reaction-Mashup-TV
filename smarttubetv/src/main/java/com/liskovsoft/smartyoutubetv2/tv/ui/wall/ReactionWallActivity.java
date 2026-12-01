@@ -20,9 +20,9 @@ import android.widget.TextView;
  * separate playback tasks.
  */
 public class ReactionWallActivity extends Activity {
-    private static final int BG = Color.rgb(9, 12, 18);
-    private static final int PANEL = Color.rgb(22, 28, 39);
-    private static final int ACCENT = Color.rgb(53, 190, 157);
+    private static final int BG = Color.rgb(17, 22, 19);
+    private static final int PANEL = Color.rgb(28, 36, 32);
+    private static final int ACCENT = Color.rgb(57, 217, 138);
     private static final int MAX_REACTORS = 16;
 
     private LinearLayout root;
@@ -63,18 +63,18 @@ public class ReactionWallActivity extends Activity {
         mainSource.setFocusable(true);
         mainSource.setFocusableInTouchMode(true);
         mainSource.setClickable(true);
-        mainSource.setBackground(background(Color.rgb(24, 48, 51), ACCENT, 10));
+        mainSource.setBackground(background(Color.rgb(28, 49, 37), ACCENT, 10));
         String sourceTitleValue = getIntent().getStringExtra("reaction_wall_video_title");
         TextView sourceTitle = text(sourceTitleValue != null && !sourceTitleValue.isEmpty()
                 ? sourceTitleValue : "ORIGINAL VIDEO", 15, Color.WHITE, true);
         TextView sourceDetail = text("Selected original • preview only", 10,
-                Color.rgb(174, 194, 202), false);
+                Color.rgb(170, 184, 175), false);
         mainSource.addView(sourceTitle);
         mainSource.addView(sourceDetail);
         mainSource.setOnClickListener(v ->
                 status.setText("Original source selected • preview only"));
         mainSource.setOnFocusChangeListener((v, focused) -> {
-            v.setBackground(background(focused ? Color.rgb(34, 59, 61)
+            v.setBackground(background(focused ? Color.rgb(38, 62, 46)
                     : Color.rgb(24, 48, 51), ACCENT, focused ? 14 : 10));
             if (focused) status.setText("Original video selected • main audio source");
         });
@@ -85,7 +85,7 @@ public class ReactionWallActivity extends Activity {
 
         LinearLayout controls = new LinearLayout(this);
         controls.setGravity(Gravity.CENTER_VERTICAL);
-        TextView countTitle = text("REACTORS", 11, Color.rgb(180, 192, 207), true);
+        TextView countTitle = text("REACTORS", 11, Color.rgb(170, 184, 175), true);
         controls.addView(countTitle);
         View spacer = new View(this);
         controls.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1));
@@ -160,12 +160,12 @@ public class ReactionWallActivity extends Activity {
         tile.setFocusableInTouchMode(true);
         tile.setClickable(true);
         tile.setPadding(dp(3), dp(3), dp(3), dp(3));
-        tile.setBackground(background(PANEL, Color.rgb(54, 66, 83), 8));
+        tile.setBackground(background(PANEL, Color.rgb(58, 76, 64), 8));
 
         TextView heading = text("REACTOR " + number, columns == 4 ? 10 : 12,
-                Color.rgb(219, 227, 238), true);
+                Color.rgb(236, 243, 238), true);
         TextView detail = text("ADD REACTION", columns == 4 ? 8 : 10,
-                Color.rgb(105, 150, 148), true);
+                Color.rgb(111, 188, 143), true);
         tile.addView(heading);
         LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -174,7 +174,7 @@ public class ReactionWallActivity extends Activity {
         tile.addView(detail, detailParams);
 
         tile.setOnFocusChangeListener((v, focused) -> {
-            v.setBackground(background(focused ? Color.rgb(34, 49, 62) : PANEL,
+            v.setBackground(background(focused ? Color.rgb(38, 62, 46) : PANEL,
                     focused ? ACCENT : Color.rgb(54, 66, 83), focused ? 12 : 8));
             if (focused) {
                 selectedReactor = number;
