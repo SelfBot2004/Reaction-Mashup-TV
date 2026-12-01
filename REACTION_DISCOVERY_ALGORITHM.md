@@ -171,6 +171,50 @@ Discovery is not finished when a candidate is added. During playback:
 
 Measure precision (especially false positives), recall, offset error, time-to-discovery, connector failures and playback success. Optimise for precision: a smaller shortlist of genuine reactions is better than a full wall of unrelated videos.
 
+
+## 13. Familiar creator preference from the user's watch history
+
+The discovery ranker should optionally favour creators and channels the user has watched before, using only watch-history data the user has explicitly connected or supplied.
+
+### Privacy and data access
+
+- Do not assume the app can read YouTube watch history through the existing playback integration. Use an official, supported account connection/export or user-provided history file only where permitted.
+- Explain what history fields are used and why. Request explicit opt-in before importing or using watch history for personalisation.
+- Prefer processing locally on the TV/device or a user-controlled companion workflow. Retain only the minimum derived creator/channel preference data needed for ranking, not a permanent copy of the full watch history.
+- Provide controls to pause personalisation, clear the derived creator profile, exclude individual channels, or disconnect/delete imported history.
+- Never infer sensitive traits or build categories about the user from watched videos. Use watch history only to identify creator/channel familiarity for this feature.
+- If history is unavailable or permission is withdrawn, revert cleanly to the standard discovery ranking.
+
+### Familiarity score
+
+For each candidate creator/channel, calculate a bounded familiarity score from available history signals:
+
+- Whether the user has watched that creator/channel before.
+- Recency of the last watch.
+- Frequency of distinct watches over a capped time window.
+- Whether the user has returned to the creator across multiple sessions.
+- Optional positive feedback the user explicitly gives to a reactor in this app.
+
+Use diminishing returns so repeatedly watching one creator does not dominate the ranking indefinitely. Recent and repeated viewing can increase familiarity, but a single accidental/short watch should contribute very little. Do not treat watch duration as an endorsement without sufficient evidence.
+
+### Ranking integration
+
+- Apply familiarity as a modest ranking bonus after hard eligibility and source-match checks.
+- Initial tuning suggestion: familiarity may contribute up to 10% of the final ranking score, taken from the general metadata/popularity tie-breaker portion rather than weakening audio/visual source-match verification.
+- Keep source-match confidence, offset consistency, playback availability and safety/eligibility as hard gates. A familiar creator must never outrank a candidate that does not actually react to the source.
+- Show a discreet reason such as "You've watched this creator before" so the user can understand the preference.
+- Add a ranking preference with options: Familiar creators, Balanced (default), and Discover new creators. The setting changes ranking only; it must not remove other valid candidates.
+- Include a "not interested" and "don't prioritise this creator" action. Explicit user feedback should outweigh passive watch-history familiarity.
+- Maintain creator diversity so a high familiarity score does not fill all 16 tiles with the same channel or group.
+
+### Cold start and fairness
+
+- If no watch history is connected, use the existing relevance-first ranking.
+- New creators remain eligible and can rank highly on strong source-match evidence, quality and user feedback.
+- Do not penalise small channels or creators simply because they have not appeared in the user's history.
+- Measure whether familiarity improves approval rate without increasing false source matches or reducing creator diversity.
+
+
 ## Current implementation status
 
 This document is a design specification. Reactor discovery, fingerprint verification, ranking, automatic wall population and candidate playback are not yet implemented. The existing wall remains a UI preview until the playback and discovery pipelines are built and tested.
