@@ -82,6 +82,7 @@ The intended reaction wall supports **1 to 16 reactor videos**, alongside one or
 - Find reactions to the exact original video using title/creator/transcript query expansion and permitted platform search sources.
 - Verify candidates using multiple independent signals: metadata/transcript sequence, multi-window audio fingerprints, visual scene matching and consistent editorial offsets.
 - Rank by verified source match and offset confidence first; popularity is only a minor tie-breaker. Deduplicate re-uploads and diversify creators.
+- Optionally apply a modest, opt-in familiarity boost to creators/channels in the user's connected or supplied watch history. Keep source verification as a hard gate, explain the boost, and provide controls to pause/clear it or discover new creators.
 - Require user approval for candidates without high-confidence verification. Unavailable or unsupported videos must not be inserted into the wall.
 - Continuously re-check source alignment after admission; mute and park candidates that drift, show the wrong section or repeatedly fail.
 - See [REACTION_DISCOVERY_ALGORITHM.md](REACTION_DISCOVERY_ALGORITHM.md) for the complete algorithm, scoring, compliance rules and test plan. This is a design specification, not an implemented feature.
