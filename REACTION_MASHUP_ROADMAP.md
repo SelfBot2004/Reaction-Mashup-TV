@@ -95,6 +95,16 @@ The intended reaction wall supports **1 to 16 reactor videos**, alongside one or
 - Support D-pad navigation and clear focus/selection states on Android TV. Let users replace/remove a reactor during playback and reflow the grid without restarting the original.
 - Never silently add, replace or drop a reactor. Explain capacity limits and preserve the original playback if a selected stream fails.
 
+
+## Google/YouTube account sign-in
+
+- Provide a SmartTube-style TV sign-in screen with both a scannable QR code and a short manual user code.
+- Let the user complete authorisation on their phone/computer browser; the TV should detect approval and finish sign-in automatically.
+- Never ask the user to enter their Google password into the app. Use only supported authorisation methods, least-privilege scopes and secure Android token storage.
+- Reuse and validate the inherited SmartTube sign-in flow where compatible with the fork's package identity and current Google authorisation policies.
+- Include expiry/retry, cancel, sign-out, reconnect and revoked-access handling. Do not promise access to unsupported Google account data.
+- See [ACCOUNT_SIGN_IN_DESIGN.md](ACCOUNT_SIGN_IN_DESIGN.md) for the security requirements and end-to-end acceptance tests. This is a design requirement; fork-specific login has not yet been verified end-to-end.
+
 ## Technical caution
 
 Do not assume that the existing single-video YouTube playback path can be multiplied into 17 independent streams. Validate supported playback access, API terms, content rights, decoder capacity and audio routing before implementing the full experience.
