@@ -19,24 +19,26 @@ Reaction Mashup TV is an independent project based on the open-source SmartTube 
 
 ## Product direction
 
-The intended feature is a five-video reaction wall:
+The intended reaction wall supports **1 to 16 reactor videos**, alongside one original video:
 
-- One original video as the master timeline and primary soundtrack.
-- Four reaction videos around the original.
-- Independent volume and mute controls for each reaction.
-- Candidate reaction discovery with user approval and replacement.
-- Audio matching to estimate each reaction's offset against the original.
-- Drift monitoring and correction during playback.
+- The original video is the master timeline and primary soundtrack.
+- Reactor tiles automatically rearrange into a compact grid as the count changes, up to 16.
+- Each reactor is intended to have independent volume and mute controls.
+- Users will be able to add, remove and replace reactors.
+- Candidate reaction discovery will require user approval and replacement controls.
+- Audio matching will estimate each reaction's offset against the original.
+- Drift monitoring and correction will keep reactions aligned during playback.
+- The layout should adapt to TV capabilities; devices that cannot decode all streams must fall back to fewer or lower-resolution reactors.
 
 ## Implementation sequence
 
 1. Complete app identity migration: application IDs, Firebase configuration decision, launcher icon/banner, release signing and update channel.
-2. [In progress] Add a separate reaction-wall mode without disturbing standard playback. A first Android TV wall preview screen is now registered as a separate launcher entry; it has a 2x2 central original-video tile with four corner reaction tiles, D-pad focus navigation and a preview status bar. Video surfaces, source selection, real playback and audio mixing are not connected yet.
+2. [In progress] Add a separate reaction-wall mode without disturbing standard playback. The wall preview now has a dedicated original-video panel, a dynamic reactor grid supporting 1-16 slots, on-screen add/remove count controls and TV remote focus navigation. The tiles are still placeholders: source selection, video surfaces, real playback and audio mixing are not connected yet.
 3. Build a playback coordinator and test two concurrent streams using local or properly licensed media, starting with the original plus one reaction.
 4. Implement audio alignment, confidence scoring and drift correction.
-5. Add four-reaction audio mixing and device-capability fallbacks.
+5. Scale to 16 reactors where device decoder and memory capacity permit; add independent audio mixing and capability-based fallbacks.
 6. Connect reaction discovery through a compliant and maintainable source.
 
 ## Technical caution
 
-Do not assume that the existing single-video YouTube playback path can be multiplied into five independent YouTube streams. Validate supported playback access, API terms, content rights, decoder capacity and audio routing before implementing the full experience.
+Do not assume that the existing single-video YouTube playback path can be multiplied into 17 independent streams. Validate supported playback access, API terms, content rights, decoder capacity and audio routing before implementing the full experience.
