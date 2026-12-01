@@ -89,6 +89,12 @@ The intended reaction wall supports **1 to 16 reactor videos**, alongside one or
 - Continuously re-check source alignment after admission; mute and park candidates that drift, show the wrong section or repeatedly fail.
 - See [REACTION_DISCOVERY_ALGORITHM.md](REACTION_DISCOVERY_ALGORITHM.md) for the complete algorithm, scoring, compliance rules and test plan. This is a design specification, not an implemented feature.
 
+
+- Add a dedicated **Reactor Selection** screen: browse verified reaction thumbnails, tick/untick individual candidates, see a selected count, review/remove/reorder choices, then confirm.
+- On confirmation, automatically arrange the chosen reactors into a clean, evenly spaced grid sized for the selection and actual device capability. Keep the original video prominent and master; it is not counted as a reactor slot.
+- Support D-pad navigation and clear focus/selection states on Android TV. Let users replace/remove a reactor during playback and reflow the grid without restarting the original.
+- Never silently add, replace or drop a reactor. Explain capacity limits and preserve the original playback if a selected stream fails.
+
 ## Technical caution
 
 Do not assume that the existing single-video YouTube playback path can be multiplied into 17 independent streams. Validate supported playback access, API terms, content rights, decoder capacity and audio routing before implementing the full experience.
