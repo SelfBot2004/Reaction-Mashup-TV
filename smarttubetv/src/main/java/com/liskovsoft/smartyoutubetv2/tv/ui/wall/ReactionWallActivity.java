@@ -72,6 +72,7 @@ public class ReactionWallActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(30)));
 
         setContentView(root);
+        if (wall.getChildCount() > 0) wall.getChildAt(0).requestFocus();
     }
 
     private void addTile(GridLayout grid, String heading, String subtitle,
