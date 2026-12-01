@@ -31,8 +31,8 @@ The intended feature is a five-video reaction wall:
 ## Implementation sequence
 
 1. Complete app identity migration: application IDs, Firebase configuration decision, launcher icon/banner, release signing and update channel.
-2. Add a separate reaction-wall playback mode without disturbing the standard SmartTube player.
-3. Build a playback coordinator and test two concurrent streams using local or properly licensed media.
+2. [In progress] Add a separate reaction-wall mode without disturbing standard playback. A first Android TV wall preview screen is now registered as a separate launcher entry; it has a 2x2 central original-video tile with four corner reaction tiles, D-pad focus navigation and a preview status bar. Video surfaces, source selection, real playback and audio mixing are not connected yet.
+3. Build a playback coordinator and test two concurrent streams using local or properly licensed media, starting with the original plus one reaction.
 4. Implement audio alignment, confidence scoring and drift correction.
 5. Add four-reaction audio mixing and device-capability fallbacks.
 6. Connect reaction discovery through a compliant and maintainable source.
