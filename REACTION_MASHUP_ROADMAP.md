@@ -46,6 +46,10 @@ The intended reaction wall supports **1 to 16 reactor videos**, alongside one or
 - Continuously monitor slave-player drift against the original player's media clock. Coordinate startup, pause/resume, seeks, buffering and speed changes; recover out-of-sync reactors by muting and resynchronizing them.
 - Preserve the original audio path and channel layout where supported. Avoid unnecessary transcoding, forced mono, pitch/time processing, echo/reverb and clipping.
 - Acceptance tests must measure A/V skew and long-run drift across startup, seek, pause/resume, buffering and source replacement. A claim of perfect sync on every TV/network is not technically honest; the goal is continuous detection and automatic recovery.
+- Reactor speech should fade in/out automatically using voice-activity detection, with smooth transitions and manual overrides; all active reactors should be loudness-matched for consistent perceived speech level.
+- Commentary should sit below the original music but remain intelligible. The original soundtrack stays the priority and is never ducked by default; optional gentle ducking can be enabled by the user.
+- A layered fallback must protect the original playback: full wall → reduced resolution/frame rate/reactor count → audio-first or one-reaction mode → original-only safe mode. Failed/out-of-sync reactors are muted and isolated; the original audio must continue uninterrupted.
+- See [REACTION_AUDIO_SYNC_DESIGN.md](REACTION_AUDIO_SYNC_DESIGN.md) for speech detection, loudness matching, multi-speaker handling and recovery rules.
 - Detailed design and acceptance criteria: [REACTION_AUDIO_SYNC_DESIGN.md](REACTION_AUDIO_SYNC_DESIGN.md). These are requirements only; the wall currently remains a UI preview without connected playback or audio routing.
 
 ## Technical caution
