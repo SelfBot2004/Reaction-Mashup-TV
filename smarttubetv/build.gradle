@@ -1,3 +1,4 @@
+// Reaction Mashup TV cloud-build target: Android TV ststable variant.
 apply from: gradle.ext.sharedModulesConstants
 
 buildscript {
