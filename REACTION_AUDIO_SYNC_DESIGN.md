@@ -8,6 +8,22 @@
 4. **Commentary is secondary.** Start commentary muted or low, provide per-reactor gain and mute, use a limiter only on the combined commentary bus, and leave headroom before summing with the original soundtrack. The master music must not be ducked unless the user enables that option.
 5. **Quality is source-limited.** Do not upsample a low-bitrate source and claim improved fidelity. Prefer the best supported source audio representation, avoid unnecessary transcodes, and expose the selected quality when diagnostics are enabled.
 
+
+## Pause-to-talk reaction mode
+
+- Treat a user pause on the **original/master video** as a distinct talk-over state, not as a normal pause for every player.
+- Freeze the original picture and stop its soundtrack immediately. Do not let the original music continue underneath the reactor while the source is paused.
+- In talk-over mode, allow the selected reactor video(s) to continue so their reaction and commentary can play. Their embedded source/music audio must remain suppressed wherever speech-only separation is available; otherwise use the existing conservative mute/full-audio choice and clearly indicate the limitation.
+- Use voice-activity detection on the reactor commentary: fade speech in smoothly when the reactor starts talking and fade it out during silence. Preserve breaths and sentence endings with a short hangover; do not hard-cut syllables.
+- When the user resumes the original video, re-align reactor playback to the master timeline while muted, then return to normal synchronized playback and the normal commentary mix. If a reactor cannot be aligned, keep it muted or paused rather than introducing echo.
+- Provide a clear setting for this behaviour, because some users may prefer all reaction streams to pause together. The default reaction-first mode should be the behaviour described above.
+
+## Intro and ending treatment
+
+- At the beginning of a wall session, fade the **original soundtrack** in over approximately 2–3 seconds, then play it at its normal level. This is a simple audio fade, not an added intro clip or music bed.
+- Do not add an outro, end card, outro music, or automatic fade-out. At the end of the source video, stop naturally and leave the original ending intact.
+- Do not repeat the 2–3 second fade on every reactor tile or on every minor rebuffer; use it only at the start of a new playback session (and after an explicit restart if appropriate).
+
 ## Clock and drift-control model
 
 - The original player is the single master clock and timeline. All reactor video and optional commentary sessions are slaves to its media position.
