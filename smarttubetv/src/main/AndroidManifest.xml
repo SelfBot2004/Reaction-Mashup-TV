@@ -227,6 +227,14 @@
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"
             android:screenOrientation="unspecified"/>
 
+        <activity
+            android:name="com.liskovsoft.smartyoutubetv2.tv.ui.wall.ReactionWallActivity"
+            android:launchMode="singleTop"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|layoutDirection"
+            android:screenOrientation="landscape"
+            android:exported="false"
+            android:theme="@style/App.Theme.Leanback.Player"/>
+
         <!-- BEGIN Launchers (used inside tvQuickActions. Don't rename them or move!) -->
 
         <activity
