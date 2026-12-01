@@ -194,6 +194,38 @@ Rank candidates by verified source-match confidence first, then offset consisten
 - Remember user choices locally where appropriate, with controls to clear discovery history and blocked channels.
 - Do not silently add borderline matches or autoplay restricted/age-gated material.
 
+
+### Thumbnail-based reactor selection and wall confirmation
+
+The candidate shortlist should lead into a dedicated, remote-friendly **Reactor Selection** screen. The user chooses the reactors; discovery does not silently fill the wall.
+
+#### Browse and select
+- Present verified candidates as a scrollable grid or horizontal browsing strip of thumbnail cards. Each card shows the video thumbnail, creator/channel, title, duration and a concise match/version status.
+- Make the entire card focusable with Android TV D-pad navigation. Clearly distinguish keyboard/remote focus from selected state.
+- Let the user tick/untick candidates without opening each video. Selected cards show a persistent checkmark and selection order; show a live selected count.
+- Provide useful sort/filter controls such as best exact-version match, familiar creators, recurring compilation favourites, language, duration and channel. Filters must not weaken exact-version or playback eligibility gates.
+- Where supported, allow a short preview or details view before selection. Do not autoplay a candidate merely because focus moves over its thumbnail.
+- Prevent duplicate video IDs and clearly label partial matches, alternative versions and unverified candidates. Unverified or wrong-version candidates must not be presented as ordinary verified selections.
+- Allow manual URL addition through a separate add-source action, then run it through the same verification and eligibility pipeline.
+
+#### Review and confirm
+- Provide a review step showing only the user's selected reactors, with remove/reorder/replace actions and the original video identified as the master.
+- Display the selected count against the device's current tested capacity. If the user selects more than the current safe capacity, explain the limit and let them reduce the selection; do not silently degrade or drop selected videos.
+- On confirmation, create the wall and automatically choose a balanced grid arrangement for the selected count. Keep the original video visually prominent and place reactors in evenly sized tiles with consistent gaps, aligned edges and sensible aspect-ratio handling.
+- The layout should respond to screen size/orientation and selection count, avoiding awkward empty spaces and unnecessary tiny tiles. Preserve a stable, predictable reading/focus order.
+- Let the user return to selection without losing their choices. During playback, support replacing or removing an individual reactor and then reflowing the grid without restarting the original video.
+- Preserve the user's chosen selection for the current session. Do not assume that a previous selection remains suitable for a different original video.
+
+#### Layout and playback safeguards
+- The original video remains the master and must not be counted as one of the selected reactor slots.
+- Automatic layout is presentation only: it must not change source-match verification, playback permissions or the device's tested concurrency limit.
+- Prepare selected reactors muted and synchronise them before enabling commentary. If a selected stream fails, show the affected tile and offer a replacement; do not silently substitute a different creator/video.
+- If the selected wall exceeds runtime capability, explain the safe maximum and offer a smaller layout. Preserve the original video and soundtrack at all times.
+- Use the Android TV remote for browsing, selection, review, confirmation and in-wall controls; touch interaction can be supported on phone/tablet builds where applicable.
+
+This is a required user-selection workflow. It is a design requirement until the selection screen, state management, grid layout and playback integration are implemented and tested.
+
+
 ## 9. Continuous verification after admission
 
 Discovery is not finished when a candidate is added. During playback:
