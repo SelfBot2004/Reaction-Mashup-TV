@@ -30,8 +30,14 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+      # GitHub's ubuntu-latest image already includes the Android SDK.
+      # Avoid setup-android's legacy "tools" package install; Google removed that package.
+      - name: Verify Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          test -d "$ANDROID_HOME"
+          sdkmanager --version
+          yes | sdkmanager --licenses >/dev/null
 
       - name: Build Android TV APK
         run: |
