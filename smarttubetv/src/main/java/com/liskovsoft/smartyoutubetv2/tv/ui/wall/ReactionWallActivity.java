@@ -148,13 +148,6 @@ public class ReactionWallActivity extends Activity {
             finish();
             return true;
         }
-        if (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN) {
-            if (status != null) {
-                status.setText("Reaction " + selectedReactor
-                        + " selected • independent volume control is planned");
-            }
-            return true;
-        }
         return super.onKeyDown(keyCode, event);
     }
 
