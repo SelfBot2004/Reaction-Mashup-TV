@@ -10,7 +10,7 @@ The guiding balance is **SmartTube familiarity, clearer hierarchy, Reaction Mash
 
 - Use the Reaction Mashup TV name consistently in the launcher, app header, sign-in, settings, empty states, dialogs and about screen.
 - Create a recognisable app icon, Android TV banner and matching in-app logo/wordmark. Do not rely on the renamed text label as the only branding.
-- Retain the existing dark, TV-friendly visual foundation and restrained green accent as the initial brand direction. Define exact colour tokens centrally before polishing individual screens; do not scatter hard-coded colours through layouts.
+- Use the selected charcoal-and-green identity: charcoal base (#111613), raised charcoal surfaces (#1C2420 / #26332B), electric green accent (#39D98A), deeper green (#1D6B48), soft white primary text and muted sage secondary text. The shared tokens live in `smarttubetv/src/main/res/values/colors.xml`; screens should consume these tokens rather than inventing unrelated shades.
 - Use a small, consistent palette: background/surface levels, primary text, secondary text, divider, focus/selection accent, warning and error. Maintain strong contrast at normal sofa viewing distance.
 - Use one typography scale and consistent icon style, corner radii, tile spacing and control heights. Avoid decorative gradients, excessive glow, noisy borders and oversized branding.
 - Keep branding visible but quiet. The content and original video remain the visual focus.
