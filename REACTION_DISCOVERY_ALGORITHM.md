@@ -218,3 +218,38 @@ Use diminishing returns so repeatedly watching one creator does not dominate the
 ## Current implementation status
 
 This document is a design specification. Reactor discovery, fingerprint verification, ranking, automatic wall population and candidate playback are not yet implemented. The existing wall remains a UI preview until the playback and discovery pipelines are built and tested.
+
+
+### User-approved music-reactor preferences
+
+The user has asked the discovery system to favour individual music-reaction creators found in their supplied YouTube watch history, while excluding reaction-compilation and mashup channels. This is a preference list for ranking, not a whitelist or a claim that every listed channel exclusively publishes music reactions.
+
+Initial preferred individual channels (watch counts are appearances in the supplied history, not unique videos or endorsements):
+
+| Creator/channel | History appearances |
+|---|---:|
+| InnaSoloMusic | 25 |
+| The Wolf HunterZ | 26 |
+| Double Take Reacts | 15 |
+| The Vocalyst | 3 |
+| AileenSenpai | 3 |
+| Slashley | 3 |
+| Abigirl Reacts | 3 |
+| BabantheKidd | 2 |
+| Lilly Jane Reacts | 1 |
+| Kathryn Layne Reacts | 1 |
+| Rebeka Luize Budlevska | 1 |
+| Just Jen Reacts | 1 |
+| The Fairy Voice Mother | 1 |
+| Songs From A Suitcase | 1 |
+| Tara Simon Studios | 2 |
+
+Derek Brooks is explicitly excluded: the sampled watch-history entries show reaction compilations featuring other reactors, not Derek personally reacting. Compilation/mashup channels such as Mr Gosling, What a load of bollocks, Jangtin, Ace N Black, Kevsboldhead, REACTORS GOIN' CRAZY, Subbotin, WPS Reaction, Mosaic Reactions, Shotaholic, WonderMommaOG and Codebyfire_msx must not receive the individual-reactor preference boost.
+
+Ranking behaviour:
+- Give the listed individual channels a modest familiarity/preference boost when they are independently verified as reacting to the exact source video.
+- The boost must never override source-match confidence, synchronisation, playback eligibility, creator blocks or user exclusions.
+- Keep unlisted individual music reactors eligible; do not turn this preference list into a hard filter.
+- Do not favour compilation/mashup channels under this preference, even if they appear frequently in watch history.
+- Allow the user to remove or add preferred creators and reset the preference list.
+- Treat this as a locally stored, user-approved preference profile; do not commit imported watch-history records or personal viewing data to the public repository in a production implementation.
