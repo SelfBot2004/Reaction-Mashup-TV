@@ -14,7 +14,8 @@ Reaction Mashup TV is an independent project based on the open-source SmartTube 
 - In-app browse title: Reaction Mashup TV
 - Generated APK filenames: ReactionMashupTV
 - Internal Java/Kotlin package names are intentionally unchanged for now to avoid breaking upstream integrations and provider authorities.
-- Application IDs and signing/update identity require a separate migration before distributing builds. Do not install a renamed build over the official SmartTube app.
+- Android application IDs have been separated from SmartTube for the default, beta, stable and F-Droid build variants. This allows both apps to be installed side by side.
+- Release signing and update identity still need their own configuration before distribution. Firebase configuration, if used, must match the new application IDs.
 
 ## Product direction
 
