@@ -13,17 +13,23 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * First-stage Reaction Mashup TV wall UI.
+ * Dynamic Reaction Mashup wall preview.
  *
- * This screen establishes the TV layout and remote navigation. Stream
- * attachment and audio mixing are deliberately kept separate until the
- * multi-player pipeline is implemented and device-tested.
+ * Supports 1-16 reactor slots. This is currently a layout and remote-navigation
+ * shell; video attachment, synchronization and per-reactor audio mixing remain
+ * separate playback tasks.
  */
 public class ReactionWallActivity extends Activity {
     private static final int BG = Color.rgb(9, 12, 18);
     private static final int PANEL = Color.rgb(22, 28, 39);
     private static final int ACCENT = Color.rgb(53, 190, 157);
+    private static final int MAX_REACTORS = 16;
+
+    private LinearLayout root;
+    private TextView countLabel;
     private TextView status;
+    private GridLayout reactorGrid;
+    private int reactorCount = 4;
     private int selectedReactor = 1;
 
     @Override
@@ -36,110 +42,166 @@ public class ReactionWallActivity extends Activity {
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
 
-        LinearLayout root = new LinearLayout(this);
+        root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(BG);
-        root.setPadding(dp(22), dp(14), dp(22), dp(14));
+        root.setPadding(dp(20), dp(10), dp(20), dp(10));
 
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = text("REACTION MASHUP", 18, Color.WHITE, true);
-        header.addView(title, new LinearLayout.LayoutParams(0, dp(34), 1));
-        TextView mode = text("5-VIDEO WALL  •  PREVIEW", 11, ACCENT, true);
-        header.addView(mode);
+        header.addView(title, new LinearLayout.LayoutParams(0, dp(32), 1));
+        header.addView(text("UP TO 16 REACTORS", 11, ACCENT, true));
         root.addView(header);
 
-        GridLayout wall = new GridLayout(this);
-        wall.setColumnCount(4);
-        wall.setRowCount(4);
-        wall.setUseDefaultMargins(false);
-        LinearLayout.LayoutParams wallParams = new LinearLayout.LayoutParams(
+        LinearLayout mainSource = new LinearLayout(this);
+        mainSource.setOrientation(LinearLayout.VERTICAL);
+        mainSource.setGravity(Gravity.CENTER);
+        mainSource.setFocusable(true);
+        mainSource.setFocusableInTouchMode(true);
+        mainSource.setClickable(true);
+        mainSource.setBackground(background(Color.rgb(24, 48, 51), ACCENT, 10));
+        TextView sourceTitle = text("ORIGINAL VIDEO", 15, Color.WHITE, true);
+        TextView sourceDetail = text("Main source • primary soundtrack", 10,
+                Color.rgb(174, 194, 202), false);
+        mainSource.addView(sourceTitle);
+        mainSource.addView(sourceDetail);
+        mainSource.setOnClickListener(v ->
+                status.setText("Original video selected • main audio source"));
+        mainSource.setOnFocusChangeListener((v, focused) -> {
+            v.setBackground(background(focused ? Color.rgb(34, 59, 61)
+                    : Color.rgb(24, 48, 51), ACCENT, focused ? 14 : 10));
+            if (focused) status.setText("Original video selected • main audio source");
+        });
+        LinearLayout.LayoutParams sourceParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(64));
+        sourceParams.topMargin = dp(6);
+        root.addView(mainSource, sourceParams);
+
+        LinearLayout controls = new LinearLayout(this);
+        controls.setGravity(Gravity.CENTER_VERTICAL);
+        TextView countTitle = text("REACTORS", 11, Color.rgb(180, 192, 207), true);
+        controls.addView(countTitle);
+        View spacer = new View(this);
+        controls.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1));
+
+        TextView minus = control("−");
+        minus.setContentDescription("Remove one reactor");
+        minus.setOnClickListener(v -> setReactorCount(reactorCount - 1));
+        controls.addView(minus);
+
+        countLabel = text("", 12, Color.WHITE, true);
+        countLabel.setFocusable(true);
+        countLabel.setFocusableInTouchMode(true);
+        countLabel.setPadding(dp(12), 0, dp(12), 0);
+        controls.addView(countLabel);
+
+        TextView plus = control("+");
+        plus.setContentDescription("Add one reactor");
+        plus.setOnClickListener(v -> setReactorCount(reactorCount + 1));
+        controls.addView(plus);
+        LinearLayout.LayoutParams controlParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(38));
+        controlParams.topMargin = dp(4);
+        root.addView(controls, controlParams);
+
+        reactorGrid = new GridLayout(this);
+        reactorGrid.setUseDefaultMargins(false);
+        LinearLayout.LayoutParams gridParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
-        wallParams.topMargin = dp(10);
-        wallParams.bottomMargin = dp(10);
-        root.addView(wall, wallParams);
+        gridParams.topMargin = dp(2);
+        gridParams.bottomMargin = dp(2);
+        root.addView(reactorGrid, gridParams);
 
-        addTile(wall, "REACTION 1", "Top-left reactor", 0, 0, 2, 2, false);
-        addTile(wall, "REACTION 2", "Top-right reactor", 0, 2, 2, 2, false);
-        addTile(wall, "ORIGINAL VIDEO", "Main video • primary audio", 1, 1, 2, 2, true);
-        addTile(wall, "REACTION 3", "Bottom-left reactor", 2, 0, 2, 2, false);
-        addTile(wall, "REACTION 4", "Bottom-right reactor", 2, 2, 2, 2, false);
-
-        status = text("Select a reaction tile • OK to choose • BACK to exit", 12,
-                Color.rgb(180, 192, 207), false);
+        status = text("Select a reactor • OK to add a source • BACK to exit",
+                11, Color.rgb(180, 192, 207), false);
         status.setGravity(Gravity.CENTER_VERTICAL);
         root.addView(status, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(30)));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(26)));
 
         setContentView(root);
-        if (wall.getChildCount() > 0) wall.getChildAt(0).requestFocus();
+        setReactorCount(reactorCount);
     }
 
-    private void addTile(GridLayout grid, String heading, String subtitle,
-                         int row, int column, int rowSpan, int columnSpan,
-                         boolean original) {
+    private void setReactorCount(int count) {
+        reactorCount = Math.max(1, Math.min(MAX_REACTORS, count));
+        countLabel.setText(reactorCount + " / " + MAX_REACTORS);
+        int columns = reactorCount <= 2 ? 2 : reactorCount <= 4 ? 2
+                : reactorCount <= 9 ? 3 : 4;
+        int rows = (reactorCount + columns - 1) / columns;
+        reactorGrid.removeAllViews();
+        reactorGrid.setColumnCount(columns);
+        reactorGrid.setRowCount(rows);
+
+        for (int i = 1; i <= reactorCount; i++) {
+            addReactorTile(i, (i - 1) / columns, (i - 1) % columns,
+                    columns, rows);
+        }
+        status.setText("Showing " + reactorCount + " reactor"
+                + (reactorCount == 1 ? "" : "s") + " • maximum 16");
+        if (reactorGrid.getChildCount() > 0) {
+            int focusIndex = Math.min(selectedReactor - 1,
+                    reactorGrid.getChildCount() - 1);
+            reactorGrid.getChildAt(Math.max(0, focusIndex)).requestFocus();
+        }
+    }
+
+    private void addReactorTile(int number, int row, int column,
+                                int columns, int rows) {
         LinearLayout tile = new LinearLayout(this);
         tile.setOrientation(LinearLayout.VERTICAL);
         tile.setGravity(Gravity.CENTER);
         tile.setFocusable(true);
         tile.setFocusableInTouchMode(true);
         tile.setClickable(true);
-        tile.setPadding(dp(8), dp(8), dp(8), dp(8));
-        tile.setBackground(background(original ? Color.rgb(24, 48, 51) : PANEL,
-                original ? ACCENT : Color.rgb(54, 66, 83), 12));
+        tile.setPadding(dp(3), dp(3), dp(3), dp(3));
+        tile.setBackground(background(PANEL, Color.rgb(54, 66, 83), 8));
 
-        TextView label = text(heading, original ? 17 : 13,
-                original ? Color.WHITE : Color.rgb(219, 227, 238), true);
-        TextView detail = text(subtitle, 10,
-                Color.rgb(143, 158, 178), false);
-        TextView placeholder = text(original ? "MAIN SOURCE" : "ADD REACTION",
-                original ? 11 : 10, original ? ACCENT : Color.rgb(105, 124, 148), true);
-        tile.addView(label);
+        TextView heading = text("REACTOR " + number, columns == 4 ? 10 : 12,
+                Color.rgb(219, 227, 238), true);
+        TextView detail = text("ADD REACTION", columns == 4 ? 8 : 10,
+                Color.rgb(105, 150, 148), true);
+        tile.addView(heading);
         LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        detailParams.topMargin = dp(5);
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        detailParams.topMargin = dp(3);
         tile.addView(detail, detailParams);
-        LinearLayout.LayoutParams placeParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        placeParams.topMargin = dp(12);
-        tile.addView(placeholder, placeParams);
 
-        tile.setOnFocusChangeListener((view, focused) -> {
-            view.setBackground(background(
-                    focused ? Color.rgb(34, 49, 62) : (original ? Color.rgb(24, 48, 51) : PANEL),
-                    focused ? ACCENT : (original ? ACCENT : Color.rgb(54, 66, 83)),
-                    focused ? 16 : 12));
-            if (focused && !original) {
-                selectedReactor = reactorNumber(heading);
-                status.setText(heading + " selected • OK to add a source • volume keys adjust later");
-            } else if (focused && original) {
-                status.setText("Original video selected • its soundtrack remains the primary audio");
+        tile.setOnFocusChangeListener((v, focused) -> {
+            v.setBackground(background(focused ? Color.rgb(34, 49, 62) : PANEL,
+                    focused ? ACCENT : Color.rgb(54, 66, 83), focused ? 12 : 8));
+            if (focused) {
+                selectedReactor = number;
+                status.setText("Reactor " + number
+                        + " selected • source selection will be connected next");
             }
         });
         tile.setOnClickListener(v -> {
-            if (!original) {
-                selectedReactor = reactorNumber(heading);
-                status.setText(heading + " selected • source selection will be connected next");
-            } else {
-                status.setText("Original video selected • main audio");
-            }
+            selectedReactor = number;
+            status.setText("Reactor " + number
+                    + " selected • source selection will be connected next");
         });
 
         GridLayout.LayoutParams params = new GridLayout.LayoutParams(
-                GridLayout.spec(row, rowSpan, 1f),
-                GridLayout.spec(column, columnSpan, 1f));
+                GridLayout.spec(row, 1, 1f),
+                GridLayout.spec(column, 1, 1f));
         params.width = 0;
         params.height = 0;
-        params.setMargins(dp(4), dp(4), dp(4), dp(4));
-        grid.addView(tile, params);
+        params.setMargins(dp(3), dp(3), dp(3), dp(3));
+        reactorGrid.addView(tile, params);
     }
 
-    private int reactorNumber(String heading) {
-        try {
-            return Integer.parseInt(heading.replace("REACTION ", ""));
-        } catch (Exception ignored) {
-            return selectedReactor;
-        }
+    private TextView control(String value) {
+        TextView view = text(value, 20, Color.WHITE, true);
+        view.setFocusable(true);
+        view.setFocusableInTouchMode(true);
+        view.setClickable(true);
+        view.setGravity(Gravity.CENTER);
+        view.setBackground(background(PANEL, Color.rgb(54, 66, 83), 7));
+        view.setMinWidth(dp(38));
+        view.setMinHeight(dp(32));
+        return view;
     }
 
     @Override
