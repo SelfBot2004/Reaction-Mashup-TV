@@ -27,6 +27,33 @@
 - Mix optional commentary with controlled gain and headroom; prevent clipping and avoid aggressive EQ or noise suppression on the master soundtrack.
 - A future audio settings panel should include Original soundtrack (always master), per-reactor commentary mute/volume, commentary master level, and an optional user-controlled source-audio ducking setting.
 
+## Speech-aware reactor audio and consistent levels
+
+- Reactor commentary should use voice-activity detection (VAD) so a reactor's audio fades in when speech is detected and fades out during silence. Use short attack and release envelopes with a small hangover to avoid chopping syllables, breaths or sentence endings. Never gate the original soundtrack.
+- VAD is a speech detector, not a guarantee that every utterance is recognised. Provide a per-reactor manual mute/override and a global commentary enable switch. If detection confidence is low, prefer a conservative smooth fade over abrupt cuts.
+- Where possible, separate speech from the reaction video's embedded source/music track. If separation is unavailable or unreliable, do not pretend VAD can isolate speech from overlapping music; offer the reactor fully muted or a clearly labelled full-audio option, with the duplicate-source warning.
+- Bring all enabled reactors to a consistent *perceived speech loudness* using measured loudness (for example gated LUFS/RMS over speech-active windows), not identical raw peak values. Apply slow, bounded gain adjustment and peak limiting on the commentary bus to avoid pumping and clipping. Never boost noise or quiet room tone just to match a target.
+- Keep commentary clearly below the original soundtrack by default, but intelligible. Use a configurable target relationship and test it on TV speakers; do not hard-code a single dB value for every source, room or output device. The music remains the anchor and is not automatically ducked by default.
+- Optional gentle music ducking may be offered as a user setting: lower the original only slightly while speech is active, with smooth attack/release, and restore it between phrases. It must be off by default unless the user selects it; preserve the source signal and avoid audible pumping.
+- When several reactors speak at once, prevent the combined commentary bus from becoming overpowering. Use fair per-speaker gain, a configurable active-speaker cap/priority policy, and a limiter. Do not simply sum 16 individually normalised signals at full level.
+
+## Layered fallback and recovery strategy
+
+Fallback is part of the core design, not an afterthought. The system should choose the highest-quality mode that passes device and stream health checks, then step down gracefully when needed:
+
+1. **Full wall mode:** original plus the maximum number of reactors the device can sustain, with continuous sync monitoring and speech-aware commentary.
+2. **Reduced-load mode:** lower reactor resolution/frame rate, reduce simultaneous active video decoders, or pause/off-screen-decode fewer tiles while preserving the original at the best supported quality.
+3. **Audio-first mode:** keep the original video and soundtrack uninterrupted; retain selected reactor commentary audio only when its timing and source separation are reliable, while showing still/paused reactor tiles or fewer moving videos.
+4. **Single-reaction safe mode:** original plus one best-synchronised reactor. Disable other reactors until resources recover.
+5. **Original-only safe mode:** if timing, decoder, network, or audio integrity cannot be maintained, mute all reactor audio and continue the original video and soundtrack without interruption.
+
+- Detect resource pressure and stream failures using dropped frames, decoder errors, buffering duration, memory/CPU signals where available, and sync confidence. Apply hysteresis and cooldowns so the layout does not repeatedly switch modes.
+- Keep the original player highest priority. Never sacrifice its audio continuity to keep extra reactors alive.
+- A failed reactor must be isolated: mute it immediately, stop/release its decoder if necessary, then retry with backoff. One bad stream must not destabilise the whole wall.
+- On recovery, prepare and align a reactor while muted; only restore its video/audio after it passes readiness and sync checks. If it fails repeatedly, leave it parked and explain why.
+- Provide a visible, non-intrusive status such as Full / Reduced / Safe mode, reactor sync status, and a reason when the system steps down. Let the user retry or pin a lower-load mode.
+- If the app cannot confidently distinguish speech from duplicate source audio, default to mute rather than risk echo or phasey/tinny sound.
+
 ## Reliability and honest limits
 
 - "Always perfectly synced" cannot be guaranteed across arbitrary streams, networks, TV decoders, HDMI/Bluetooth audio paths, and 16 concurrent video decoders. The implementation must continuously detect drift and recover rather than claim zero drift under every condition.
