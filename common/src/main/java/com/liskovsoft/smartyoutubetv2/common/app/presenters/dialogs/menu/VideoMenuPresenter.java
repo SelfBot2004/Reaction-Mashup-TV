@@ -1,6 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu;
 
 import android.content.Context;
+import android.content.Intent;
 import com.liskovsoft.mediaserviceinterfaces.MediaItemService;
 import com.liskovsoft.mediaserviceinterfaces.ServiceManager;
 import com.liskovsoft.mediaserviceinterfaces.data.FeedbackReasons.FeedbackItem;
@@ -190,6 +191,8 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
             }
         }
 
+        appendReactionWallButton();
+
         if (!mDialogPresenter.isEmpty()) {
             String title = mVideo != null ? mVideo.getTitle() : null;
             // No need to add author because: 1) This could be a channel card. 2) This info isn't so important.
@@ -211,10 +214,29 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
             }
         }
 
+        appendReactionWallButton();
+
         if (!mDialogPresenter.isEmpty()) {
             String title = mVideo != null ? mVideo.getTitle() : null;
             mDialogPresenter.showDialog(title);
         }
+    }
+
+    private void appendReactionWallButton() {
+        if (mVideo == null || !mVideo.hasVideo()) {
+            return;
+        }
+
+        mDialogPresenter.appendSingleButton(
+                UiOptionItem.from(getContext().getString(R.string.reaction_wall_preview), optionItem -> {
+                    Intent intent = new Intent();
+                    intent.setClassName(getContext(),
+                            "com.liskovsoft.smartyoutubetv2.tv.ui.wall.ReactionWallActivity");
+                    intent.putExtra("reaction_wall_video_id", mVideo.videoId);
+                    intent.putExtra("reaction_wall_video_title", mVideo.getTitle());
+                    getContext().startActivity(intent);
+                    mDialogPresenter.closeDialog();
+                }));
     }
 
     private void appendAddToWatchLaterButton() {
