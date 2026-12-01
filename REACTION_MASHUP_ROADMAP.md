@@ -108,3 +108,15 @@ The intended reaction wall supports **1 to 16 reactor videos**, alongside one or
 ## Technical caution
 
 Do not assume that the existing single-video YouTube playback path can be multiplied into 17 independent streams. Validate supported playback access, API terms, content rights, decoder capacity and audio routing before implementing the full experience.
+
+
+## UI quality and brand integration
+
+- The interface direction is **SmartTube familiarity, clearer hierarchy, Reaction Mashup TV identity**: retain the proven Android TV navigation and playback patterns while making the fork feel like one cohesive product.
+- Apply the Reaction Mashup TV identity consistently across launcher icon/banner, in-app header, browsing, settings, sign-in, dialogs, empty/error states and Reaction Wall. Renaming the app alone is not considered complete branding.
+- Keep the current dark, TV-friendly foundation and restrained green accent as the initial direction; centralise colour, typography, spacing, icon and component tokens rather than hard-coding styles screen by screen.
+- Integrate Reaction Wall and Reactor Selection into the existing navigation and shared UI components. Do not make them feel like disconnected utilities or regress standard SmartTube-derived browsing and playback.
+- Prioritise sofa-distance readability, D-pad focus order, clear focus versus selection states, predictable Back behaviour and low-clutter overlays.
+- Keep the original video visually primary in every wall layout. Reactor tiles, sync states and controls must be consistent, readable and unobtrusive.
+- Audit inherited SmartTube themes/components first, then establish shared brand assets and tokens, integrate screens, and test on the actual Digihome TV before adding decorative polish.
+- See [UI_BRANDING_DESIGN.md](UI_BRANDING_DESIGN.md) for the detailed screen, interaction, accessibility and acceptance requirements. This is a design specification; the current wall activity remains a preview and has not yet been fully integrated or visually audited.
