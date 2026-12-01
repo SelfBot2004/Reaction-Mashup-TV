@@ -43,6 +43,29 @@ For music, for example, a reaction to the studio track must not be treated as a 
 - If the source is a live show, explicitly search for reactions to that live show/performance, not generic reactions to the song.
 - Keep broader same-work results in a separate possible-alternatives list; never mix them into the exact-match shortlist.
 
+
+#### Description credits and song attribution
+
+Use the candidate video's description as an additional structured source of evidence. Parse publicly available description text and supported metadata for:
+
+- Explicit song credits, including track title, credited artist, featured artists and original songwriter where stated.
+- Music identifiers such as ISRC, catalogue/release identifiers, album and release year where supplied.
+- Links to the original song, official music video, live performance or source video.
+- Performance credits such as event, venue, date, tour, session, broadcast and performer lineup.
+- Chapter labels, pinned/creator-supplied credits exposed through supported interfaces, and other explicit source attribution where available.
+
+Normalise spelling, punctuation, featured-artist formatting, aliases and common title variants, while retaining the original credit text for audit and display. Distinguish the credited composition/song from the actual recording or performance being reacted to.
+
+Scoring and interpretation:
+- A matching song title and artist is useful evidence that the candidate concerns the same work, but does not establish the same recording, edit or live performance.
+- A description link to the exact source video/performance is stronger evidence than a plain song credit, but still verify the candidate's actual content where possible.
+- Matching event, venue, date, tour or session credits can strengthen exact-performance confidence.
+- Conflicting credits, multiple songs, medleys, covers, remixes or vague credit lines should reduce confidence or produce an explicit ambiguous/partial classification.
+- Missing descriptions or missing credits are unknown evidence, not automatic rejection.
+- Never auto-admit a candidate solely because its description credits the same song.
+
+Show useful matched credits in the candidate review UI, for example: "Song credit matches" or "Live event credit matches", and clearly distinguish these from "Exact performance verified".
+
 #### Version verification and admission gates
 
 - Compare multiple audio-fingerprint windows against the actual source recording. Shared lyrics, melody or a common backing track are not enough to prove the same recording.
