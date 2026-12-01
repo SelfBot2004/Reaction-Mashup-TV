@@ -75,7 +75,7 @@ public class ReactionWallActivity extends Activity {
                 status.setText("Original source selected • preview only"));
         mainSource.setOnFocusChangeListener((v, focused) -> {
             v.setBackground(background(focused ? Color.rgb(38, 62, 46)
-                    : Color.rgb(24, 48, 51), ACCENT, focused ? 14 : 10));
+                    : Color.rgb(28, 49, 37), ACCENT, focused ? 14 : 10));
             if (focused) status.setText("Original video selected • main audio source");
         });
         LinearLayout.LayoutParams sourceParams = new LinearLayout.LayoutParams(
@@ -119,7 +119,7 @@ public class ReactionWallActivity extends Activity {
         root.addView(reactorGrid, gridParams);
 
         status = text("PREVIEW ONLY • Reactor playback and source selection are not connected yet",
-                11, Color.rgb(180, 192, 207), false);
+                11, Color.rgb(170, 184, 175), false);
         status.setGravity(Gravity.CENTER_VERTICAL);
         root.addView(status, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(26)));
