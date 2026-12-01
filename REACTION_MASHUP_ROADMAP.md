@@ -37,7 +37,7 @@ The intended reaction wall supports **1 to 16 reactor videos**, alongside one or
 3. Build a playback coordinator and test two concurrent streams using local or properly licensed media, starting with the original plus one reaction.
 4. Implement audio alignment, confidence scoring and drift correction.
 5. Scale to 16 reactors where device decoder and memory capacity permit; add independent audio mixing and capability-based fallbacks.
-6. Connect reaction discovery through a compliant and maintainable source.
+6. Implement the reactor discovery pipeline: compliant search connectors, candidate verification, source-offset estimation, ranking, user approval and automatic replacement.
 
 ## Audio fidelity and synchronization requirements
 
@@ -76,6 +76,15 @@ The intended reaction wall supports **1 to 16 reactor videos**, alongside one or
 - Automatically mute and resynchronise an out-of-sync reactor; park it after repeated failures. A single failed tile must never interrupt the original video or soundtrack.
 - Display unobtrusive per-tile sync/health status and the current automatic quality/concurrency mode. Low-confidence matches must remain muted or request user correction rather than guessing.
 - See [REACTION_AUDIO_SYNC_DESIGN.md](REACTION_AUDIO_SYNC_DESIGN.md) for the detailed calibration, matching, monitoring and recovery design. These remain design requirements until implemented and tested.
+
+## Reactor sourcing and discovery
+
+- Find reactions to the exact original video using title/creator/transcript query expansion and permitted platform search sources.
+- Verify candidates using multiple independent signals: metadata/transcript sequence, multi-window audio fingerprints, visual scene matching and consistent editorial offsets.
+- Rank by verified source match and offset confidence first; popularity is only a minor tie-breaker. Deduplicate re-uploads and diversify creators.
+- Require user approval for candidates without high-confidence verification. Unavailable or unsupported videos must not be inserted into the wall.
+- Continuously re-check source alignment after admission; mute and park candidates that drift, show the wrong section or repeatedly fail.
+- See [REACTION_DISCOVERY_ALGORITHM.md](REACTION_DISCOVERY_ALGORITHM.md) for the complete algorithm, scoring, compliance rules and test plan. This is a design specification, not an implemented feature.
 
 ## Technical caution
 
