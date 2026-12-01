@@ -253,3 +253,29 @@ Ranking behaviour:
 - Do not favour compilation/mashup channels under this preference, even if they appear frequently in watch history.
 - Allow the user to remove or add preferred creators and reset the preference list.
 - Treat this as a locally stored, user-approved preference profile; do not commit imported watch-history records or personal viewing data to the public repository in a production implementation.
+
+
+### Frequently featured individual reactors from watched compilations
+
+Keep a separate preference signal for individual reactors who recur inside reaction compilations. These are not compilation uploaders. The first provisional set below is based on repeat appearances in the descriptions/credits of three inspected music compilations from the user's watch history (Derek Brooks's DragonForce and Queen compilations, and Mr Gosling's ELO "Telephone Line" compilation). It is not yet an exhaustive frequency count across the user's full compilation watch history.
+
+**Verified repeat appearances in the inspected compilations:**
+- Alex Hefner
+- King KTF
+- No Life Shaq
+- Trash Talkers
+- The Charismatic Voice
+- StaceyRPG
+- Sing With Emma Today
+- Jamel_AKA_Jamal
+
+The first four appear in both the inspected DragonForce and Queen compilation credits. The Charismatic Voice, StaceyRPG and Sing With Emma Today appear in both the inspected Queen and ELO compilation credits. Jamel_AKA_Jamal appears in both the inspected DragonForce and ELO compilation credits.
+
+Ranking rules:
+- Give these reactors a provisional recurring-compilation preference boost, separate from the user's direct-watch-history familiarity boost.
+- Increase the boost only after counting appearances across additional compilation credits; store a count and evidence/source references for each match.
+- Count unique compilation videos, not repeated segments within one compilation.
+- Resolve channel aliases carefully and do not merge similarly named creators without evidence.
+- Never favour the compilation publisher itself under this signal.
+- The preference boost applies only after a candidate is verified as an individual reactor responding to the exact currently playing source; it cannot override source-match, sync, playback, safety or user-block gates.
+- Keep this list provisional and editable. Do not describe it as the definitive most-featured list until the relevant watched compilations have been inspected systematically.
