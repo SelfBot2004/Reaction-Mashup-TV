@@ -40,7 +40,11 @@ public final class ReactionWallMenuProvider extends ContextMenuProvider {
 
     @Override
     public boolean isEnabled(Video item) {
-        if (item == null || item.videoId == null) return false;
+        Context context = getContext();
+        if (context == null || item == null || item.videoId == null) return false;
+        Intent intent = new Intent();
+        intent.setClassName(context, ACTIVITY);
+        if (intent.resolveActivity(context.getPackageManager()) == null) return false;
         PlaybackView master = PlaybackPresenter.getCurrentPlayerView();
         return master != null && master.containsMedia() && master.getVideo() != null
                 && item.videoId.equals(master.getVideo().videoId);
