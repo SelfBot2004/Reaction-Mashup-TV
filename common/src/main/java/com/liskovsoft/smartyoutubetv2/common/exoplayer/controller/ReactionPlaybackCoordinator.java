@@ -3,6 +3,8 @@ package com.liskovsoft.smartyoutubetv2.common.exoplayer.controller;
 import android.os.Handler;
 import android.os.Looper;
 
+import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerEngine;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -17,7 +19,7 @@ import java.util.Map;
 public final class ReactionPlaybackCoordinator {
     private static final long SYNC_INTERVAL_MS = 1_000L;
 
-    private final ExoPlayerController masterController;
+    private final PlayerEngine masterController;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Map<ReactionPlayerSession, Long> reactions = new LinkedHashMap<>();
     private boolean running;
@@ -34,7 +36,7 @@ public final class ReactionPlaybackCoordinator {
         }
     };
 
-    public ReactionPlaybackCoordinator(ExoPlayerController masterController) {
+    public ReactionPlaybackCoordinator(PlayerEngine masterController) {
         if (masterController == null) {
             throw new IllegalArgumentException("Master player controller must not be null");
         }
