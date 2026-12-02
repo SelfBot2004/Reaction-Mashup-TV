@@ -24,6 +24,8 @@ import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
 import com.google.android.exoplayer2.source.MediaSource;
 import com.google.android.exoplayer2.ui.PlayerView;
+import com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ExoPlayerController;
+import com.google.android.exoplayer2.SimpleExoPlayer;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionMediaSourceResolver;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionPlaybackCoordinator;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionPlayerSession;
@@ -60,6 +62,14 @@ public class ReactionWallActivity extends Activity {
     private int selectedReactor = 1;
     private ReactionPlaybackCoordinator playbackCoordinator;
     private DebugLogShareServer debugLogServer;
+    private ExoPlayerController masterController;
+    private SimpleExoPlayer masterExoPlayer;
+    private PlayerView originalMasterView;
+    private PlayerView masterWallView;
+    private LinearLayout selectedAudioControls;
+    private TextView selectedAudioLabel;
+    private TextView selectedMuteButton;
+    private final Map<Integer, Long> reactionOffsets = new HashMap<>();
     private final Map<Integer, ReactionPlayerSession> reactionSessions = new HashMap<>();
     private final Map<Integer, ReactionMediaSourceResolver> sourceResolvers = new HashMap<>();
     private final Map<Integer, LinearLayout> reactorTiles = new HashMap<>();
@@ -82,6 +92,11 @@ public class ReactionWallActivity extends Activity {
         root.setBackgroundColor(BG);
         root.setPadding(dp(20), dp(10), dp(20), dp(10));
 
+        PlaybackPresenter presenter = PlaybackPresenter.instance(this);
+        masterController = presenter.getController(ExoPlayerController.class);
+        masterExoPlayer = masterController != null ? masterController.getPlayer() : null;
+        originalMasterView = masterController != null ? masterController.getPlayerView() : null;
+
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = text("REACTION MASHUP TV", 18, Color.WHITE, true);
@@ -102,24 +117,35 @@ public class ReactionWallActivity extends Activity {
         mainSource.setFocusableInTouchMode(true);
         mainSource.setClickable(true);
         mainSource.setBackground(background(Color.rgb(28, 49, 37), ACCENT, 10));
+        masterWallView = new PlayerView(this);
+        masterWallView.setUseController(false);
+        masterWallView.setResizeMode(com.google.android.exoplayer2.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT);
+        masterWallView.setFocusable(false);
+        if (masterExoPlayer != null) {
+            masterWallView.setPlayer(masterExoPlayer);
+            masterWallView.setKeepScreenOn(true);
+            mainSource.addView(masterWallView, new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        } else {
+            mainSource.addView(text("MASTER VIDEO NOT AVAILABLE", 14, Color.WHITE, true),
+                    new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        }
         String sourceTitleValue = getIntent().getStringExtra("reaction_wall_video_title");
         TextView sourceTitle = text(sourceTitleValue != null && !sourceTitleValue.isEmpty()
-                ? sourceTitleValue : "ORIGINAL VIDEO", 15, Color.WHITE, true);
+                ? sourceTitleValue : "ORIGINAL VIDEO", 13, Color.WHITE, true);
         sourceTitle.setSingleLine(true);
         sourceTitle.setEllipsize(TextUtils.TruncateAt.END);
-        TextView sourceDetail = text("Existing SmartTube playback • master audio", 10,
-                Color.rgb(170, 184, 175), false);
-        mainSource.addView(sourceTitle);
-        mainSource.addView(sourceDetail);
+        mainSource.addView(sourceTitle, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(22)));
         mainSource.setOnClickListener(v ->
-                status.setText("Original source selected • preview only"));
+                status.setText("Original video • original audio remains the master"));
         mainSource.setOnFocusChangeListener((v, focused) -> {
             v.setBackground(background(focused ? Color.rgb(38, 62, 46)
                     : Color.rgb(28, 49, 37), ACCENT, focused ? 14 : 10));
-            if (focused) status.setText("Original video selected • main audio source");
+            if (focused) status.setText("Original video selected • master audio");
         });
         LinearLayout.LayoutParams sourceParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(64));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(176));
         sourceParams.topMargin = dp(6);
         root.addView(mainSource, sourceParams);
 
@@ -150,6 +176,35 @@ public class ReactionWallActivity extends Activity {
         controlParams.topMargin = dp(4);
         root.addView(controls, controlParams);
 
+        selectedAudioControls = new LinearLayout(this);
+        selectedAudioControls.setGravity(Gravity.CENTER_VERTICAL);
+        selectedAudioLabel = text("REACTOR 1", 10, Color.WHITE, true);
+        selectedAudioLabel.setSingleLine(true);
+        selectedAudioLabel.setEllipsize(TextUtils.TruncateAt.END);
+        selectedAudioControls.addView(selectedAudioLabel,
+                new LinearLayout.LayoutParams(0, dp(32), 1f));
+        TextView volumeDown = audioControl("−");
+        volumeDown.setContentDescription("Lower selected reactor volume");
+        volumeDown.setOnClickListener(v -> adjustSelectedVolume(-0.1f));
+        selectedAudioControls.addView(volumeDown, new LinearLayout.LayoutParams(dp(44), dp(32)));
+        selectedMuteButton = audioControl("MUTED");
+        selectedMuteButton.setContentDescription("Toggle selected reactor audio");
+        selectedMuteButton.setOnClickListener(v -> toggleSelectedMute());
+        selectedAudioControls.addView(selectedMuteButton,
+                new LinearLayout.LayoutParams(dp(88), dp(32)));
+        TextView volumeUp = audioControl("+");
+        volumeUp.setContentDescription("Raise selected reactor volume");
+        volumeUp.setOnClickListener(v -> adjustSelectedVolume(0.1f));
+        selectedAudioControls.addView(volumeUp, new LinearLayout.LayoutParams(dp(44), dp(32)));
+        TextView offset = audioControl("OFFSET");
+        offset.setContentDescription("Adjust selected reactor sync offset");
+        offset.setOnClickListener(v -> showOffsetDialog(selectedReactor));
+        selectedAudioControls.addView(offset, new LinearLayout.LayoutParams(dp(76), dp(32)));
+        LinearLayout.LayoutParams audioControlParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(36));
+        audioControlParams.topMargin = dp(2);
+        root.addView(selectedAudioControls, audioControlParams);
+
         reactorGrid = new LinearLayout(this);
         reactorGrid.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams gridParams = new LinearLayout.LayoutParams(
@@ -172,14 +227,14 @@ public class ReactionWallActivity extends Activity {
 
         // Reuse SmartTube's existing playback timeline; do not create a second
         // copy of the original video or replace its player.
-        PlaybackView masterPlayer = PlaybackPresenter.getCurrentPlayerView();
+        PlaybackView masterPlayback = PlaybackPresenter.getCurrentPlayerView();
         String requestedVideoId = getIntent().getStringExtra("reaction_wall_video_id");
-        boolean isTrialMaster = masterPlayer != null && masterPlayer.containsMedia()
-                && masterPlayer.getVideo() != null
-                && "UqyT8IEBkvY".equals(requestedVideoId)
-                && requestedVideoId.equals(masterPlayer.getVideo().videoId);
+        boolean isTrialMaster = masterPlayback != null && masterPlayback.containsMedia()
+                && masterPlayback.getVideo() != null && masterExoPlayer != null
+                && requestedVideoId != null && "UqyT8IEBkvY".equals(requestedVideoId)
+                && requestedVideoId.equals(masterPlayback.getVideo().videoId);
         if (isTrialMaster) {
-            playbackCoordinator = new ReactionPlaybackCoordinator(masterPlayer);
+            playbackCoordinator = new ReactionPlaybackCoordinator(masterPlayback);
             status.setText("MASTER TIMELINE CONNECTED • loading temporary 24K Magic test reactions");
             ReactionDebugLog.add("Temporary 24K Magic two-reactor trial started");
             loadReaction(1, TRIAL_REACTION_IDS[0]);
@@ -332,6 +387,7 @@ public class ReactionWallActivity extends Activity {
                     focused ? ACCENT : Color.rgb(54, 66, 83), focused ? 12 : 10));
             if (focused) {
                 selectedReactor = number;
+                refreshSelectedAudioControls();
                 status.setText(reactionSessions.containsKey(number)
                         ? "Reactor " + number + " • OK: replace source • hold: mute"
                         : "Reactor " + number + " • OK: add a YouTube reaction");
@@ -437,7 +493,9 @@ public class ReactionWallActivity extends Activity {
                     LinearLayout tile = reactorTiles.get(reactorNumber);
                     if (tile != null) attachSessionView(reactorNumber, tile);
                     if (playbackCoordinator != null) {
-                        playbackCoordinator.addReaction(session, 0L);
+                        long offsetMs = reactionOffsets.containsKey(reactorNumber)
+                                ? reactionOffsets.get(reactorNumber) : 0L;
+                        playbackCoordinator.addReaction(session, offsetMs);
                         playbackCoordinator.synchronizeNow();
                     }
                     status.setText("Reaction " + reactorNumber
@@ -476,49 +534,95 @@ public class ReactionWallActivity extends Activity {
         if (session == null) return;
         tile.removeAllViews();
 
+        TextView heading = text("REACTOR " + reactorNumber + " • LOADED",
+                reactorCount > 9 ? 9 : 11, Color.rgb(236, 243, 238), true);
+        heading.setSingleLine(true);
+        heading.setEllipsize(TextUtils.TruncateAt.END);
+        tile.addView(heading, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(20)));
+
         PlayerView playerView = new PlayerView(this);
         playerView.setUseController(false);
         playerView.setResizeMode(com.google.android.exoplayer2.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT);
+        playerView.setFocusable(false);
         session.attach(playerView);
         tile.addView(playerView, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        refreshSelectedAudioControls();
+    }
 
-        LinearLayout audioControls = new LinearLayout(this);
-        audioControls.setGravity(Gravity.CENTER);
-        audioControls.setOrientation(LinearLayout.HORIZONTAL);
+    private void refreshSelectedAudioControls() {
+        if (selectedAudioLabel == null || selectedMuteButton == null) return;
+        ReactionPlayerSession session = reactionSessions.get(selectedReactor);
+        selectedAudioLabel.setText("REACTOR " + selectedReactor
+                + (session == null ? " • no stream"
+                : " • " + Math.round(session.getVolume() * 100) + "%"));
+        selectedMuteButton.setText(session == null || session.isMuted() ? "MUTED" : "AUDIO");
+        selectedMuteButton.setEnabled(session != null);
+    }
 
-        TextView quieter = audioControl("−");
-        quieter.setContentDescription("Lower reactor " + reactorNumber + " volume");
-        quieter.setOnClickListener(v -> {
-            session.setVolume(session.getVolume() - 0.1f);
-            status.setText("Reactor " + reactorNumber + " volume "
-                    + Math.round(session.getVolume() * 100) + "%");
-        });
-        audioControls.addView(quieter, new LinearLayout.LayoutParams(0, dp(30), 1f));
+    private void adjustSelectedVolume(float delta) {
+        ReactionPlayerSession session = reactionSessions.get(selectedReactor);
+        if (session == null) {
+            status.setText("Load reactor " + selectedReactor + " first");
+            return;
+        }
+        session.setVolume(session.getVolume() + delta);
+        refreshSelectedAudioControls();
+        status.setText("Reactor " + selectedReactor + " volume "
+                + Math.round(session.getVolume() * 100) + "%");
+    }
 
-        TextView mute = audioControl(session.isMuted() ? "MUTED" : "AUDIO");
-        mute.setContentDescription("Toggle reactor " + reactorNumber + " audio");
-        mute.setOnClickListener(v -> {
-            session.setMuted(!session.isMuted());
-            mute.setText(session.isMuted() ? "MUTED" : "AUDIO");
-            status.setText("Reactor " + reactorNumber + " audio "
-                    + (session.isMuted() ? "muted" : "enabled"));
-        });
-        audioControls.addView(mute, new LinearLayout.LayoutParams(0, dp(30), 1.5f));
+    private void toggleSelectedMute() {
+        ReactionPlayerSession session = reactionSessions.get(selectedReactor);
+        if (session == null) {
+            status.setText("Load reactor " + selectedReactor + " first");
+            return;
+        }
+        session.setMuted(!session.isMuted());
+        refreshSelectedAudioControls();
+        status.setText("Reactor " + selectedReactor + " audio "
+                + (session.isMuted() ? "muted" : "enabled"));
+    }
 
-        TextView louder = audioControl("+");
-        louder.setContentDescription("Raise reactor " + reactorNumber + " volume");
-        louder.setOnClickListener(v -> {
-            session.setVolume(session.getVolume() + 0.1f);
-            status.setText("Reactor " + reactorNumber + " volume "
-                    + Math.round(session.getVolume() * 100) + "%");
-        });
-        audioControls.addView(louder, new LinearLayout.LayoutParams(0, dp(30), 1f));
-
-        LinearLayout.LayoutParams audioParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(34));
-        audioParams.topMargin = dp(2);
-        tile.addView(audioControls, audioParams);
+    private void showOffsetDialog(int reactorNumber) {
+        ReactionPlayerSession session = reactionSessions.get(reactorNumber);
+        if (session == null) {
+            status.setText("Load reactor " + reactorNumber + " before adjusting its offset");
+            return;
+        }
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_SIGNED
+                | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        input.setText(String.valueOf(reactionOffsets.containsKey(reactorNumber)
+                ? reactionOffsets.get(reactorNumber) / 1000.0 : 0.0));
+        input.setHint("Seconds (e.g. 4.5 or -2)");
+        new AlertDialog.Builder(this)
+                .setTitle("Reactor " + reactorNumber + " sync offset")
+                .setMessage("Positive values start further into the reaction video. "
+                        + "Negative values start earlier. This is a manual adjustment.")
+                .setView(input)
+                .setPositiveButton("Apply", (dialog, which) -> {
+                    try {
+                        double seconds = Double.parseDouble(input.getText().toString().trim());
+                        seconds = Math.max(-300.0, Math.min(300.0, seconds));
+                        long offsetMs = Math.round(seconds * 1000.0);
+                        reactionOffsets.put(reactorNumber, offsetMs);
+                        if (playbackCoordinator != null) {
+                            playbackCoordinator.addReaction(session, offsetMs);
+                            playbackCoordinator.synchronizeNow();
+                        }
+                        status.setText("Reactor " + reactorNumber + " offset set to "
+                                + String.format(java.util.Locale.US, "%.2f", seconds) + "s");
+                        ReactionDebugLog.add("Reactor " + reactorNumber
+                                + " manual sync offset set to " + offsetMs + "ms");
+                    } catch (NumberFormatException error) {
+                        status.setText("Enter a valid offset in seconds");
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
     }
 
     private TextView audioControl(String value) {
@@ -543,6 +647,7 @@ public class ReactionWallActivity extends Activity {
             if (playbackCoordinator != null) playbackCoordinator.removeReaction(session);
             else session.release();
         }
+        reactionOffsets.remove(reactorNumber);
         LinearLayout tile = reactorTiles.get(reactorNumber);
         if (tile != null) {
             tile.removeAllViews();
@@ -551,6 +656,7 @@ public class ReactionWallActivity extends Activity {
             tile.addView(text("ADD REACTION", 10,
                     Color.rgb(111, 188, 143), true));
         }
+        refreshSelectedAudioControls();
     }
 
     private TextView control(String value) {
@@ -601,6 +707,10 @@ public class ReactionWallActivity extends Activity {
             for (ReactionPlayerSession session : reactionSessions.values()) session.release();
         }
         reactionSessions.clear();
+        if (masterWallView != null) masterWallView.setPlayer(null);
+        if (masterExoPlayer != null && originalMasterView != null) {
+            originalMasterView.setPlayer(masterExoPlayer);
+        }
         super.onDestroy();
     }
 
