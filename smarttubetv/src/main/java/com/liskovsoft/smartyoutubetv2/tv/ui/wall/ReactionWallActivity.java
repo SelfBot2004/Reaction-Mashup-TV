@@ -83,7 +83,7 @@ public class ReactionWallActivity extends Activity {
         String sourceTitleValue = getIntent().getStringExtra("reaction_wall_video_title");
         TextView sourceTitle = text(sourceTitleValue != null && !sourceTitleValue.isEmpty()
                 ? sourceTitleValue : "ORIGINAL VIDEO", 15, Color.WHITE, true);
-        TextView sourceDetail = text("Selected original • preview only", 10,
+        TextView sourceDetail = text("Existing SmartTube playback • master audio", 10,
                 Color.rgb(170, 184, 175), false);
         mainSource.addView(sourceTitle);
         mainSource.addView(sourceDetail);
@@ -134,7 +134,7 @@ public class ReactionWallActivity extends Activity {
         gridParams.bottomMargin = dp(2);
         root.addView(reactorGrid, gridParams);
 
-        status = text("PREVIEW ONLY • Reactor playback and source selection are not connected yet",
+        status = text("REACTION WALL • Add YouTube videos to reactor tiles",
                 11, Color.rgb(170, 184, 175), false);
         status.setGravity(Gravity.CENTER_VERTICAL);
         root.addView(status, new LinearLayout.LayoutParams(
@@ -148,7 +148,7 @@ public class ReactionWallActivity extends Activity {
         PlaybackView masterPlayer = PlaybackPresenter.getCurrentPlayerView();
         if (masterPlayer != null && masterPlayer.containsMedia()) {
             playbackCoordinator = new ReactionPlaybackCoordinator(masterPlayer);
-            status.setText("MASTER TIMELINE CONNECTED • reaction sources not connected yet");
+            status.setText("MASTER TIMELINE CONNECTED • reactions start muted");
         }
     }
 
@@ -184,8 +184,8 @@ public class ReactionWallActivity extends Activity {
                 }
             }
         }
-        status.setText("PREVIEW ONLY • " + reactorCount + " reactor"
-                + (reactorCount == 1 ? "" : "s") + " • maximum 16");
+        status.setText(reactorCount + " reactor slot" + (reactorCount == 1 ? "" : "s")
+                + " • add a YouTube source • loaded audio starts muted");
         if (reactorGrid.getChildCount() > 0) {
             int focusIndex = Math.max(0, Math.min(selectedReactor - 1,
                     reactorCount - 1));
