@@ -55,6 +55,8 @@ public class ReactionWallActivity extends Activity {
     // Keep the unverified target TV within a conservative decoder budget until
     // staged concurrency tests establish a safe higher limit.
     private static final int MAX_ACTIVE_REACTIONS = 2;
+    // Cap the sum of reactor commentary gains; the master soundtrack is untouched.
+    private static final float MAX_COMMENTARY_BUS_GAIN = 0.65f;
 
     private LinearLayout root;
     private TextView countLabel;
@@ -639,6 +641,7 @@ public class ReactionWallActivity extends Activity {
                             failedReactors.add(reactorNumber);
                             TextView stateLabel = reactorStateLabels.get(reactorNumber);
                             if (stateLabel != null) stateLabel.setText("FAILED");
+                            applyReactionMix();
                             refreshSelectedAudioControls();
                             status.setText("Reaction " + reactorNumber + " playback failed");
                             ReactionDebugLog.add("Reaction " + reactorNumber
@@ -650,6 +653,7 @@ public class ReactionWallActivity extends Activity {
                     session.prepare(source);
                     session.setMuted(true);
                     reactionSessions.put(reactorNumber, session);
+                    applyReactionMix();
                     LinearLayout tile = reactorTiles.get(reactorNumber);
                     if (tile != null) attachSessionView(reactorNumber, tile);
                     if (playbackCoordinator != null) {
@@ -766,6 +770,27 @@ public class ReactionWallActivity extends Activity {
                 && session.getPlaybackState() != Player.STATE_IDLE;
     }
 
+    /**
+     * Static headroom control for the combined commentary bus. This is not
+     * dynamic compression or loudness normalisation.
+     */
+    private void applyReactionMix() {
+        float requestedGain = 0.0f;
+        for (Map.Entry<Integer, ReactionPlayerSession> entry : reactionSessions.entrySet()) {
+            ReactionPlayerSession session = entry.getValue();
+            if (isSessionUsable(entry.getKey(), session) && !session.isMuted()) {
+                requestedGain += session.getVolume();
+            }
+        }
+        float scale = ReactionAudioMixPolicy.scaleForTotalGain(
+                requestedGain, MAX_COMMENTARY_BUS_GAIN);
+        for (ReactionPlayerSession session : reactionSessions.values()) {
+            if (session != null) {
+                session.setMixGain(scale);
+            }
+        }
+    }
+
     private void refreshSelectedAudioControls() {
         if (selectedAudioLabel == null || selectedMuteButton == null) return;
         ReactionPlayerSession session = reactionSessions.get(selectedReactor);
@@ -788,6 +813,7 @@ public class ReactionWallActivity extends Activity {
             return;
         }
         session.setVolume(session.getVolume() + delta);
+        applyReactionMix();
         refreshSelectedAudioControls();
         status.setText("Reactor " + selectedReactor + " volume "
                 + Math.round(session.getVolume() * 100) + "%");
@@ -800,6 +826,7 @@ public class ReactionWallActivity extends Activity {
             return;
         }
         session.setMuted(!session.isMuted());
+        applyReactionMix();
         refreshSelectedAudioControls();
         status.setText("Reactor " + selectedReactor + " audio "
                 + (session.isMuted() ? "muted" : "enabled"));
@@ -873,6 +900,7 @@ public class ReactionWallActivity extends Activity {
         reactionOffsets.remove(reactorNumber);
         reactionVideoIds.remove(reactorNumber);
         failedReactors.remove(reactorNumber);
+        applyReactionMix();
         showTileMessage(reactorNumber, "ADD REACTION");
         refreshSelectedAudioControls();
     }

@@ -32,6 +32,7 @@ public final class ReactionPlayerSession {
     private PlayerView attachedView;
     private boolean muted = true;
     private float volume = 1.0f;
+    private float mixGain = 1.0f;
     private boolean released;
     private float lastPlaybackSpeed = 1.0f;
     private Listener listener;
@@ -136,7 +137,19 @@ public final class ReactionPlayerSession {
         // Muting only the volume still decodes every reaction's audio stream.
         // Disable the audio renderer as well to preserve decoder/CPU headroom.
         setAudioRenderersDisabled(muted);
-        player.setVolume(muted ? 0.0f : volume);
+        player.setVolume(muted ? 0.0f : volume * mixGain);
+    }
+
+    /** Apply wall-wide commentary headroom without changing the user's level. */
+    public void setMixGain(float value) {
+        ensureActive();
+        if (Float.isNaN(value) || Float.isInfinite(value)) {
+            value = 1.0f;
+        }
+        mixGain = Math.max(0.0f, Math.min(1.0f, value));
+        if (!muted) {
+            player.setVolume(volume * mixGain);
+        }
     }
 
     private void setAudioRenderersDisabled(boolean disabled) {
@@ -169,7 +182,7 @@ public final class ReactionPlayerSession {
         }
         volume = Math.max(0.0f, Math.min(1.0f, value));
         if (!muted) {
-            player.setVolume(volume);
+            player.setVolume(volume * mixGain);
         }
     }
 

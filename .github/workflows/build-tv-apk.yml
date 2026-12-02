@@ -49,7 +49,7 @@ jobs:
       - name: Run reaction sync and URL parser unit tests
         run: |
           chmod +x ./gradlew
-          ./gradlew :common:testStstableDebugUnitTest --tests com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionSyncPolicyTest --tests com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionVideoIdParserTest --stacktrace
+          ./gradlew :common:testStstableDebugUnitTest --tests com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionSyncPolicyTest --tests com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionVideoIdParserTest --tests com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionAudioMixPolicyTest --stacktrace
 
       - name: Run diagnostic server request tests
         run: |
