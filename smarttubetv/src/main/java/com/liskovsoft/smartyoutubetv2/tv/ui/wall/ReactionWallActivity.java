@@ -66,6 +66,8 @@ public class ReactionWallActivity extends Activity {
     private int selectedReactor = 1;
     private ReactionPlaybackCoordinator playbackCoordinator;
     private DebugLogShareServer debugLogServer;
+    private ImageView debugQrView;
+    private TextView debugQrStatus;
     private ExoPlayerController masterController;
     private PlaybackFragment masterPlaybackFragment;
     private PlaybackView masterPlaybackView;
@@ -133,24 +135,40 @@ public class ReactionWallActivity extends Activity {
 
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = text("REACTION WALL", 18, Color.WHITE, true);
-        header.addView(title, new LinearLayout.LayoutParams(0, dp(32), 1));
-        TextView exportLog = text("DEBUG LOG / QR", 12, Color.WHITE, true);
-        exportLog.setFocusable(true);
-        exportLog.setFocusableInTouchMode(true);
-        exportLog.setClickable(true);
-        exportLog.setContentDescription("Open QR code to download the debug log");
-        exportLog.setMinWidth(dp(156));
-        exportLog.setMinHeight(dp(42));
-        exportLog.setPadding(dp(12), dp(6), dp(12), dp(6));
-        exportLog.setBackground(background(Color.rgb(32, 83, 56), ACCENT, 8));
-        exportLog.setOnFocusChangeListener((v, focused) ->
-                v.setBackground(background(focused ? Color.rgb(49, 112, 75)
-                        : Color.rgb(32, 83, 56), ACCENT, 8)));
-        exportLog.setOnClickListener(v -> showDebugLogQr());
-        header.addView(exportLog);
+        LinearLayout brandBlock = new LinearLayout(this);
+        brandBlock.setOrientation(LinearLayout.VERTICAL);
+        brandBlock.setGravity(Gravity.CENTER_VERTICAL);
+        brandBlock.addView(text("REACTION WALL", 20, Color.WHITE, true));
+        brandBlock.addView(text("MUSIC • REACTION MASHUPS", 9, ACCENT, true));
+        header.addView(brandBlock, new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+
+        LinearLayout qrPanel = new LinearLayout(this);
+        qrPanel.setOrientation(LinearLayout.VERTICAL);
+        qrPanel.setGravity(Gravity.CENTER);
+        qrPanel.setFocusable(true);
+        qrPanel.setFocusableInTouchMode(true);
+        qrPanel.setClickable(true);
+        qrPanel.setContentDescription("Debug log QR code. Select to refresh the download link.");
+        qrPanel.setBackground(background(Color.rgb(25, 18, 39), Color.rgb(137, 55, 255), 8));
+        debugQrView = new ImageView(this);
+        debugQrView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        debugQrView.setFocusable(false);
+        qrPanel.addView(debugQrView, new LinearLayout.LayoutParams(dp(76), dp(76)));
+        debugQrStatus = text("SCAN FOR DEBUG LOG", 8, Color.WHITE, true);
+        qrPanel.addView(debugQrStatus, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(16)));
+        qrPanel.setOnClickListener(v -> refreshDebugLogQr());
+        qrPanel.setOnFocusChangeListener((v, focused) ->
+                v.setBackground(background(focused ? Color.rgb(50, 30, 78)
+                        : Color.rgb(25, 18, 39), Color.rgb(180, 90, 255), 8)));
+        LinearLayout.LayoutParams qrParams = new LinearLayout.LayoutParams(dp(104),
+                LinearLayout.LayoutParams.MATCH_PARENT);
+        qrParams.rightMargin = dp(10);
+        header.addView(qrPanel, qrParams);
         header.addView(text("4 REACTORS • UP TO 2 ACTIVE", 10, ACCENT, true));
-        root.addView(header);
+        root.addView(header, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(96)));
 
         masterTile = new LinearLayout(this);
         masterTile.setOrientation(LinearLayout.VERTICAL);
@@ -260,6 +278,7 @@ public class ReactionWallActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(26)));
 
         setContentView(root);
+        refreshDebugLogQr();
         restoreWallState();
         ReactionDebugLog.add("Reaction wall opened; Android " + android.os.Build.VERSION.RELEASE
                 + " (SDK " + android.os.Build.VERSION.SDK_INT + "); device="
@@ -292,66 +311,34 @@ public class ReactionWallActivity extends Activity {
     }
 
 
-    private void showDebugLogQr() {
+    private void refreshDebugLogQr() {
         try {
             if (debugLogServer != null) debugLogServer.stop();
-            ReactionDebugLog.add("Debug log QR requested");
+            ReactionDebugLog.add("Debug log QR started or refreshed");
             debugLogServer = DebugLogShareServer.start();
+            final int size = 180;
             BitMatrix matrix = new QRCodeWriter().encode(
-                    debugLogServer.getUrl(), BarcodeFormat.QR_CODE, 420, 420);
-            Bitmap bitmap = Bitmap.createBitmap(420, 420, Bitmap.Config.RGB_565);
-            for (int y = 0; y < 420; y++) {
-                for (int x = 0; x < 420; x++) {
+                    debugLogServer.getUrl(), BarcodeFormat.QR_CODE, size, size);
+            Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            for (int y = 0; y < size; y++) {
+                for (int x = 0; x < size; x++) {
                     bitmap.setPixel(x, y, matrix.get(x, y) ? Color.BLACK : Color.WHITE);
                 }
             }
-
-            LinearLayout content = new LinearLayout(this);
-            content.setOrientation(LinearLayout.VERTICAL);
-            content.setGravity(Gravity.CENTER);
-            content.setPadding(dp(16), dp(8), dp(16), dp(8));
-            ImageView qr = new ImageView(this);
-            qr.setImageBitmap(bitmap);
-            qr.setAdjustViewBounds(true);
-            content.addView(qr, new LinearLayout.LayoutParams(dp(280), dp(280)));
-            TextView instructions = text(
-                    "Scan with your phone while it is on the same Wi-Fi network. "
-                            + "The debug.txt download starts in your browser. "
-                            + "This one-use link expires after 2 minutes.",
-                    13, Color.WHITE, false);
-            instructions.setPadding(0, dp(10), 0, 0);
-            content.addView(instructions);
-
-            AlertDialog dialog = new AlertDialog.Builder(this)
-                    .setTitle("Download diagnostic log")
-                    .setView(content)
-                    .setPositiveButton("Close", (d, which) -> {
-                        if (debugLogServer != null) {
-                            debugLogServer.stop();
-                            debugLogServer = null;
-                        }
-                    })
-                    .create();
-            dialog.setOnDismissListener(d -> {
-                if (debugLogServer != null) {
-                    debugLogServer.stop();
-                    debugLogServer = null;
-                }
-            });
-            dialog.show();
+            if (debugQrView != null) {
+                debugQrView.setImageBitmap(bitmap);
+                debugQrView.setContentDescription("Scan to download the Reaction Wall debug log");
+            }
+            if (debugQrStatus != null) debugQrStatus.setText("SCAN FOR DEBUG LOG");
         } catch (Exception error) {
             if (debugLogServer != null) {
                 debugLogServer.stop();
                 debugLogServer = null;
             }
-            ReactionDebugLog.add("Could not start debug log sharing: "
+            if (debugQrView != null) debugQrView.setImageDrawable(null);
+            if (debugQrStatus != null) debugQrStatus.setText("QR UNAVAILABLE");
+            ReactionDebugLog.add("Could not start debug log QR: "
                     + error.getClass().getSimpleName() + ": " + error.getMessage());
-            new AlertDialog.Builder(this)
-                    .setTitle("Debug log sharing unavailable")
-                    .setMessage(error.getMessage() == null
-                            ? "Could not start the local download server." : error.getMessage())
-                    .setPositiveButton("OK", null)
-                    .show();
         }
     }
 
