@@ -96,6 +96,12 @@ The intended reaction wall supports **1 to 16 reactor videos**, alongside one or
 - Never silently add, replace or drop a reactor. Explain capacity limits and preserve the original playback if a selected stream fails.
 
 
+## Selected YouTube feature integrations
+
+The current selected viewer features are: built-in audio equaliser, volume normalisation, timestamp bookmarks and automatic chapter generation. Viewer-created/community-submitted chapters have been removed from scope. Custom playback speeds are also excluded.
+
+See [YOUTUBE_FEATURES_INTEGRATION.md](YOUTUBE_FEATURES_INTEGRATION.md) for implementation status and acceptance criteria.
+
 ## Google/YouTube account sign-in
 
 - Provide a SmartTube-style TV sign-in screen with both a scannable QR code and a short manual user code.
