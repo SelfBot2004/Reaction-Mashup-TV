@@ -171,21 +171,59 @@ public final class ReactionPlayerSession {
     public void syncToMaster(long masterPositionMs, long offsetMs,
                              boolean masterPlaying, float masterSpeed) {
         ensureActive();
-        if (masterPositionMs < 0L || player.getPlaybackState() != Player.STATE_READY) {
+        if (masterPositionMs < 0L) {
             if (player.getPlayWhenReady()) player.setPlayWhenReady(false);
             return;
         }
 
         long targetPositionMs = ReactionSyncPolicy.targetPositionMs(masterPositionMs, offsetMs);
+        int playbackState = player.getPlaybackState();
+        long durationMs = player.getDuration();
+
+        // A shorter reaction must park at its end instead of issuing the same
+        // impossible seek every sync tick. If the master later seeks backwards,
+        // restart the ended VOD reaction at the corresponding source position.
+        if (ReactionSyncPolicy.isAtOrBeyondDuration(targetPositionMs, durationMs)) {
+            if (playbackState != Player.STATE_ENDED && durationMs > 0L) {
+                player.seekTo(durationMs);
+            }
+            if (player.getPlayWhenReady()) {
+                player.setPlayWhenReady(false);
+            }
+            return;
+        }
+
+        if (playbackState == Player.STATE_ENDED) {
+            // Only finite-duration sources can be safely restarted after ending.
+            if (durationMs > 0L) {
+                player.seekTo(targetPositionMs);
+                setPlaybackSpeedIfChanged(masterSpeed);
+                if (player.getPlayWhenReady() != masterPlaying) {
+                    player.setPlayWhenReady(masterPlaying);
+                }
+            }
+            return;
+        }
+
+        if (playbackState != Player.STATE_READY) {
+            if (playbackState == Player.STATE_BUFFERING) {
+                if (player.getPlayWhenReady() != masterPlaying) {
+                    player.setPlayWhenReady(masterPlaying);
+                }
+            } else if (player.getPlayWhenReady()) {
+                player.setPlayWhenReady(false);
+            }
+            return;
+        }
+
         long currentPositionMs = player.getCurrentPosition();
         long driftMs = targetPositionMs - currentPositionMs;
-        float correctedSpeed = ReactionSyncPolicy.correctedSpeed(0L, masterSpeed);
 
         if (ReactionSyncPolicy.shouldSeek(driftMs)) {
             // Avoid repeated seeks for small timing differences; seek only when
             // the two timelines are visibly out of step.
             player.seekTo(targetPositionMs);
-            setPlaybackSpeedIfChanged(correctedSpeed);
+            setPlaybackSpeedIfChanged(ReactionSyncPolicy.correctedSpeed(0L, masterSpeed));
         } else {
             setPlaybackSpeedIfChanged(ReactionSyncPolicy.correctedSpeed(driftMs, masterSpeed));
         }

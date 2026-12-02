@@ -22,6 +22,11 @@ final class ReactionSyncPolicy {
         return driftMs > SEEK_THRESHOLD_MS || driftMs < -SEEK_THRESHOLD_MS;
     }
 
+    /** A finite VOD reaction cannot seek beyond its duration. */
+    static boolean isAtOrBeyondDuration(long targetPositionMs, long durationMs) {
+        return durationMs > 0L && targetPositionMs >= durationMs;
+    }
+
     static float correctedSpeed(long driftMs, float masterSpeed) {
         float baseline = masterSpeed > 0.0f && !Float.isNaN(masterSpeed)
                 && !Float.isInfinite(masterSpeed) ? masterSpeed : 1.0f;
