@@ -111,6 +111,11 @@ public class PlaybackFragment extends SeekModePlaybackFragment implements Playba
     private ShortsCardPresenter mShortsPresenter;
     private Map<Integer, VideoGroupObjectAdapter> mVideoGroupAdapters;
     private ExoPlayerController mExoPlayerController;
+
+    /** Exposes the active ExoPlayer controller to in-app preview activities. */
+    public ExoPlayerController getExoPlayerController() {
+        return mExoPlayerController;
+    }
     private ExoPlayerInitializer mPlayerInitializer;
     private SubtitleManager mSubtitleManager;
     private DebugInfoManager mDebugInfoManager;
