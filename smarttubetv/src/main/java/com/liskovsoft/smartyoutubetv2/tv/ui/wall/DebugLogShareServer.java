@@ -75,7 +75,8 @@ public final class DebugLogShareServer {
                     write(client.getOutputStream(), "200 OK", "text/plain; charset=utf-8", body);
                     break;
                 } catch (SocketTimeoutException timeout) {
-                    break;
+                    // A slow or abandoned client must not consume the one-use link.
+                    if (System.currentTimeMillis() >= deadline) break;
                 }
             }
         } catch (Exception ignored) {
