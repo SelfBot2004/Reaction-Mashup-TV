@@ -255,4 +255,7 @@ dependencies {
     implementation 'org.conscrypt:conscrypt-android:' + conscryptVersion
 
     implementation 'androidx.work:work-runtime:' + workVersion
+
+    // QR generation for local diagnostic-log downloads on the TV.
+    implementation 'com.google.zxing:core:3.5.3'
 }
