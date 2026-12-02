@@ -5,6 +5,7 @@ import android.app.AlertDialog;
 import android.graphics.Color;
 import android.graphics.Bitmap;
 import android.widget.ImageView;
+import android.widget.GridLayout;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
@@ -58,7 +59,8 @@ public class ReactionWallActivity extends Activity {
     private LinearLayout root;
     private TextView countLabel;
     private TextView status;
-    private LinearLayout reactorGrid;
+    private GridLayout reactorGrid;
+    private LinearLayout masterTile;
     private int reactorCount = 2;
     private int selectedReactor = 1;
     private ReactionPlaybackCoordinator playbackCoordinator;
@@ -114,13 +116,14 @@ public class ReactionWallActivity extends Activity {
         header.addView(text("16 REACTOR SLOTS", 11, ACCENT, true));
         root.addView(header);
 
-        LinearLayout mainSource = new LinearLayout(this);
-        mainSource.setOrientation(LinearLayout.VERTICAL);
-        mainSource.setGravity(Gravity.CENTER);
-        mainSource.setFocusable(true);
-        mainSource.setFocusableInTouchMode(true);
-        mainSource.setClickable(true);
-        mainSource.setBackground(background(Color.rgb(28, 49, 37), ACCENT, 10));
+        masterTile = new LinearLayout(this);
+        masterTile.setOrientation(LinearLayout.VERTICAL);
+        masterTile.setGravity(Gravity.CENTER);
+        masterTile.setFocusable(true);
+        masterTile.setFocusableInTouchMode(true);
+        masterTile.setClickable(true);
+        masterTile.setPadding(dp(4), dp(4), dp(4), dp(4));
+        masterTile.setBackground(background(Color.rgb(28, 49, 37), ACCENT, 10));
         mainSource.setPadding(dp(4), dp(4), dp(4), dp(4));
         masterWallView = new PlayerView(this);
         masterWallView.setUseController(false);
@@ -129,10 +132,10 @@ public class ReactionWallActivity extends Activity {
         if (masterExoPlayer != null) {
             masterWallView.setPlayer(masterExoPlayer);
             masterWallView.setKeepScreenOn(true);
-            mainSource.addView(masterWallView, new LinearLayout.LayoutParams(
+            masterTile.addView(masterWallView, new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         } else {
-            mainSource.addView(text("MASTER VIDEO NOT AVAILABLE", 14, Color.WHITE, true),
+            masterTile.addView(text("MASTER VIDEO NOT AVAILABLE", 14, Color.WHITE, true),
                     new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         }
         String sourceTitleValue = getIntent().getStringExtra("reaction_wall_video_title");
@@ -140,20 +143,15 @@ public class ReactionWallActivity extends Activity {
                 ? sourceTitleValue : "ORIGINAL VIDEO", 13, Color.WHITE, true);
         sourceTitle.setSingleLine(true);
         sourceTitle.setEllipsize(TextUtils.TruncateAt.END);
-        mainSource.addView(sourceTitle, new LinearLayout.LayoutParams(
+        masterTile.addView(sourceTitle, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(22)));
-        mainSource.setOnClickListener(v ->
+        masterTile.setOnClickListener(v ->
                 status.setText("Original video • original audio remains the master"));
-        mainSource.setOnFocusChangeListener((v, focused) -> {
+        masterTile.setOnFocusChangeListener((v, focused) -> {
             v.setBackground(background(focused ? Color.rgb(38, 62, 46)
                     : Color.rgb(28, 49, 37), ACCENT, focused ? 14 : 10));
             if (focused) status.setText("Original video selected • master audio");
         });
-        LinearLayout.LayoutParams sourceParams = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(176));
-        sourceParams.topMargin = dp(6);
-        root.addView(mainSource, sourceParams);
-
         LinearLayout controls = new LinearLayout(this);
         controls.setGravity(Gravity.CENTER_VERTICAL);
         TextView countTitle = text("REACTORS", 11, Color.rgb(170, 184, 175), true);
@@ -210,8 +208,10 @@ public class ReactionWallActivity extends Activity {
         audioControlParams.topMargin = dp(2);
         root.addView(selectedAudioControls, audioControlParams);
 
-        reactorGrid = new LinearLayout(this);
-        reactorGrid.setOrientation(LinearLayout.VERTICAL);
+        reactorGrid = new GridLayout(this);
+        reactorGrid.setOrientation(GridLayout.HORIZONTAL);
+        reactorGrid.setUseDefaultMargins(false);
+        reactorGrid.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
         LinearLayout.LayoutParams gridParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
         gridParams.topMargin = dp(2);
@@ -317,11 +317,9 @@ public class ReactionWallActivity extends Activity {
     private void setReactorCount(int count) {
         reactorCount = Math.max(1, Math.min(MAX_REACTORS, count));
         countLabel.setText(reactorCount + " / " + MAX_REACTORS);
-        int columns = reactorCount == 1 ? 1 : reactorCount <= 4 ? 2
-                : reactorCount <= 9 ? 3 : 4;
-        int rows = (reactorCount + columns - 1) / columns;
         reactorGrid.removeAllViews();
         reactorTiles.clear();
+
         for (Integer pendingNumber : new java.util.ArrayList<>(sourceResolvers.keySet())) {
             if (pendingNumber > reactorCount) {
                 ReactionMediaSourceResolver resolver = sourceResolvers.remove(pendingNumber);
@@ -334,39 +332,75 @@ public class ReactionWallActivity extends Activity {
             if (activeNumber > reactorCount) removeReaction(activeNumber);
         }
 
-        int nextReactor = 1;
-        for (int rowIndex = 0; rowIndex < rows; rowIndex++) {
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
-            reactorGrid.addView(row, rowParams);
-
-            for (int columnIndex = 0; columnIndex < columns; columnIndex++) {
-                if (nextReactor <= reactorCount) {
-                    addReactorTile(nextReactor, row, columns);
-                    nextReactor++;
-                } else {
-                    View emptyCell = new View(this);
-                    row.addView(emptyCell, new LinearLayout.LayoutParams(0,
-                            LinearLayout.LayoutParams.MATCH_PARENT, 1f));
-                }
+        final int gridSize;
+        final int masterRow;
+        final int masterColumn;
+        final int masterSpan;
+        final int[][] positions;
+        if (reactorCount <= 4) {
+            gridSize = 3;
+            masterRow = 1;
+            masterColumn = 1;
+            masterSpan = 1;
+            if (reactorCount == 1) {
+                positions = new int[][] {{1, 0}};
+            } else if (reactorCount == 2) {
+                positions = new int[][] {{1, 0}, {1, 2}};
+            } else if (reactorCount == 3) {
+                positions = new int[][] {{0, 1}, {1, 0}, {1, 2}};
+            } else {
+                positions = new int[][] {{0, 1}, {1, 0}, {1, 2}, {2, 1}};
             }
+        } else if (reactorCount <= 12) {
+            gridSize = 4;
+            masterRow = 1;
+            masterColumn = 1;
+            masterSpan = 2;
+            positions = new int[][] {
+                    {0, 0}, {0, 1}, {0, 2}, {0, 3},
+                    {1, 0}, {1, 3}, {2, 0}, {2, 3},
+                    {3, 0}, {3, 1}, {3, 2}, {3, 3}
+            };
+        } else {
+            gridSize = 5;
+            masterRow = 2;
+            masterColumn = 2;
+            masterSpan = 1;
+            positions = new int[][] {
+                    {0, 0}, {0, 1}, {0, 2}, {0, 3},
+                    {0, 4}, {1, 0}, {1, 1}, {1, 2},
+                    {1, 3}, {1, 4}, {2, 0}, {2, 1},
+                    {2, 3}, {2, 4}, {3, 0}, {3, 1}
+            };
         }
-        status.setText(reactorCount + " reactor slots • " + reactionSessions.size()
-                + "/" + MAX_ACTIVE_REACTIONS + " active during initial device testing");
-        if (reactorGrid.getChildCount() > 0) {
-            int focusIndex = Math.max(0, Math.min(selectedReactor - 1,
-                    reactorCount - 1));
-            int focusRow = focusIndex / columns;
-            int focusColumn = focusIndex % columns;
-            LinearLayout row = (LinearLayout) reactorGrid.getChildAt(focusRow);
-            row.getChildAt(focusColumn).requestFocus();
+
+        reactorGrid.setRowCount(gridSize);
+        reactorGrid.setColumnCount(gridSize);
+        addGridCell(masterTile, masterRow, masterColumn, masterSpan, masterSpan);
+
+        for (int i = 0; i < reactorCount; i++) {
+            addReactorTile(i + 1, positions[i][0], positions[i][1], gridSize);
         }
+
+        status.setText(reactorCount + " reactor slots • "
+                + reactionSessions.size() + " active / " + sourceResolvers.size()
+                + " loading • " + MAX_ACTIVE_REACTIONS + " simultaneous test limit");
+        refreshSelectedAudioControls();
+        LinearLayout selectedTile = reactorTiles.get(selectedReactor);
+        if (selectedTile != null) selectedTile.requestFocus();
     }
 
-    private void addReactorTile(int number, LinearLayout row, int columns) {
+    private void addGridCell(View child, int row, int column, int rowSpan, int columnSpan) {
+        GridLayout.LayoutParams params = new GridLayout.LayoutParams(
+                GridLayout.spec(row, rowSpan, 1f),
+                GridLayout.spec(column, columnSpan, 1f));
+        params.width = 0;
+        params.height = 0;
+        params.setMargins(dp(3), dp(3), dp(3), dp(3));
+        reactorGrid.addView(child, params);
+    }
+
+    private void addReactorTile(int number, int row, int column, int gridSize) {
         LinearLayout tile = new LinearLayout(this);
         tile.setOrientation(LinearLayout.VERTICAL);
         tile.setGravity(Gravity.CENTER);
@@ -374,11 +408,11 @@ public class ReactionWallActivity extends Activity {
         tile.setFocusableInTouchMode(true);
         tile.setClickable(true);
         tile.setPadding(dp(4), dp(4), dp(4), dp(4));
-        tile.setBackground(background(PANEL, Color.rgb(58, 76, 64), 10));
+        tile.setBackground(background(PANEL, Color.rgb(58, 76, 64), 8));
 
-        TextView heading = text("REACTOR " + number, columns == 4 ? 10 : 12,
+        TextView heading = text("REACTOR " + number, gridSize >= 5 ? 8 : gridSize == 4 ? 9 : 11,
                 Color.rgb(236, 243, 238), true);
-        TextView detail = text("ADD REACTION", columns == 4 ? 8 : 10,
+        TextView detail = text("ADD REACTION", gridSize >= 5 ? 7 : 9,
                 Color.rgb(111, 188, 143), true);
         tile.addView(heading);
         LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(
@@ -389,7 +423,7 @@ public class ReactionWallActivity extends Activity {
 
         tile.setOnFocusChangeListener((v, focused) -> {
             v.setBackground(background(focused ? Color.rgb(38, 62, 46) : PANEL,
-                    focused ? ACCENT : Color.rgb(54, 66, 83), focused ? 12 : 10));
+                    focused ? ACCENT : Color.rgb(54, 66, 83), focused ? 12 : 8));
             if (focused) {
                 selectedReactor = number;
                 refreshSelectedAudioControls();
@@ -418,11 +452,7 @@ public class ReactionWallActivity extends Activity {
             return true;
         });
 
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
-        // Keep a visible charcoal gutter between every reactor tile.
-        params.setMargins(dp(5), dp(5), dp(5), dp(5));
-        row.addView(tile, params);
+        addGridCell(tile, row, column, 1, 1);
     }
 
     private void showSourceDialog(int reactorNumber) {
