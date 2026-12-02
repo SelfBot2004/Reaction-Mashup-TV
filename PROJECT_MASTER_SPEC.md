@@ -21,6 +21,7 @@ The app must install alongside the normal SmartTube app without replacing it or 
 - The original soundtrack must never be ducked, altered, phase-cancelled or degraded by reactor commentary or processing.
 - User-approved scope allows the wall to grow from the initial four reactors towards a maximum of 16 reactors, but only after staged device capability testing. Do not promise 16 simultaneous streams on every TV.
 - Responsive grid layout, clear tile states, readable TV-distance labels, D-pad navigation, predictable focus, and no autoplay merely because a tile is focused.
+- Every reactor webcam/video must sit in its own distinct rounded tile with a consistent visible gap (charcoal gutter) between neighbouring tiles; never let adjacent feeds touch or visually merge. Use a subtle individual border, with a stronger accent border only for the focused tile. Keep spacing proportionate so tiles remain large and readable at TV distance.
 - The original video does not count against the reactor count.
 
 ## Playback, audio and synchronisation requirements
