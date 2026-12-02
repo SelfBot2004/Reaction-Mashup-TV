@@ -120,3 +120,15 @@ Do not assume that the existing single-video YouTube playback path can be multip
 - Keep the original video visually primary in every wall layout. Reactor tiles, sync states and controls must be consistent, readable and unobtrusive.
 - Audit inherited SmartTube themes/components first, then establish shared brand assets and tokens, integrate screens, and test on the actual Digihome TV before adding decorative polish.
 - See [UI_BRANDING_DESIGN.md](UI_BRANDING_DESIGN.md) for the detailed screen, interaction, accessibility and acceptance requirements. This is a design specification; the current wall activity remains a preview and has not yet been fully integrated or visually audited.
+
+## Selected YouTube feature integrations
+
+The selected wishlist features are being integrated into the existing playback app (custom playback speeds were removed from the selection):
+
+- **Built-in equaliser:** initial Android audio-effect backend added and attached to the active ExoPlayer audio session. User-facing controls, named profiles and persistence remain to be implemented. Some TV audio paths may not expose platform effects.
+- **Volume normalisation:** design and implementation requirements documented. No loudness analyser is wired yet; a fixed gain boost will not be presented as normalisation.
+- **Timestamp bookmarks:** local bookmark storage added for video ID/title, timestamp, name and description. Player action, editor and dedicated library screen remain to be connected.
+- **Viewer-created chapters:** shared submissions, voting and creator moderation require a backend and verified creator ownership. No local-only simulation will be presented as community functionality.
+- **Automatic chapters:** requires a permitted transcript/audio/visual analysis pipeline and creator edit/disable controls. Not implemented yet.
+
+See [YOUTUBE_FEATURES_INTEGRATION.md](YOUTUBE_FEATURES_INTEGRATION.md) for the integration sequence, technical boundaries and acceptance criteria.
