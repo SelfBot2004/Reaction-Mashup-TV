@@ -1,6 +1,7 @@
 package com.liskovsoft.smartyoutubetv2.tv.ui.wall;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -8,12 +9,21 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
+import android.widget.EditText;
+import android.text.InputType;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
+import com.google.android.exoplayer2.source.MediaSource;
+import com.google.android.exoplayer2.ui.PlayerView;
+import com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionMediaSourceResolver;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionPlaybackCoordinator;
+import com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionPlayerSession;
+
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Dynamic Reaction Mashup wall preview.
@@ -35,6 +45,9 @@ public class ReactionWallActivity extends Activity {
     private int reactorCount = 4;
     private int selectedReactor = 1;
     private ReactionPlaybackCoordinator playbackCoordinator;
+    private final Map<Integer, ReactionPlayerSession> reactionSessions = new HashMap<>();
+    private final Map<Integer, ReactionMediaSourceResolver> sourceResolvers = new HashMap<>();
+    private final Map<Integer, LinearLayout> reactorTiles = new HashMap<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -147,6 +160,10 @@ public class ReactionWallActivity extends Activity {
                 : reactorCount <= 9 ? 3 : 4;
         int rows = (reactorCount + columns - 1) / columns;
         reactorGrid.removeAllViews();
+        reactorTiles.clear();
+        for (Integer activeNumber : new java.util.ArrayList<>(reactionSessions.keySet())) {
+            if (activeNumber > reactorCount) removeReaction(activeNumber);
+        }
 
         int nextReactor = 1;
         for (int rowIndex = 0; rowIndex < rows; rowIndex++) {
@@ -210,10 +227,11 @@ public class ReactionWallActivity extends Activity {
                         + " selected • source selection will be connected next");
             }
         });
+        reactorTiles.put(number, tile);
+        if (reactionSessions.containsKey(number)) attachSessionView(number, tile);
         tile.setOnClickListener(v -> {
             selectedReactor = number;
-            status.setText("Reactor " + number
-                    + " selected • source selection will be connected next");
+            showSourceDialog(number);
         });
 
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
@@ -221,6 +239,118 @@ public class ReactionWallActivity extends Activity {
         // Keep a visible charcoal gutter between every reactor tile.
         params.setMargins(dp(5), dp(5), dp(5), dp(5));
         row.addView(tile, params);
+    }
+
+    private void showSourceDialog(int reactorNumber) {
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_TEXT);
+        input.setHint("YouTube URL or video ID");
+        input.setTextColor(Color.WHITE);
+        input.setHintTextColor(Color.LTGRAY);
+        input.setSelectAllOnFocus(true);
+
+        LinearLayout dialogContent = new LinearLayout(this);
+        dialogContent.setPadding(dp(20), dp(8), dp(20), dp(4));
+        dialogContent.addView(input, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(52)));
+
+        new AlertDialog.Builder(this)
+                .setTitle("Add reaction " + reactorNumber)
+                .setMessage("Paste a YouTube link or enter its video ID.")
+                .setView(dialogContent)
+                .setPositiveButton("Load", (dialog, which) -> {
+                    String videoId = extractVideoId(input.getText().toString());
+                    if (videoId == null) {
+                        status.setText("Invalid YouTube URL or video ID");
+                        return;
+                    }
+                    loadReaction(reactorNumber, videoId);
+                })
+                .setNegativeButton("Cancel", null)
+                .setNeutralButton("Remove", (dialog, which) -> removeReaction(reactorNumber))
+                .show();
+    }
+
+    private String extractVideoId(String value) {
+        if (value == null) return null;
+        String input = value.trim();
+        if (input.matches("[A-Za-z0-9_-]{11}")) return input;
+        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile(
+                "(?:youtu\\.be/|youtube\\.com/(?:watch\\?(?:.*&)?v=|embed/|shorts/))([A-Za-z0-9_-]{11})")
+                .matcher(input);
+        return matcher.find() ? matcher.group(1) : null;
+    }
+
+    private void loadReaction(int reactorNumber, String videoId) {
+        removeReaction(reactorNumber);
+        status.setText("Resolving reaction " + reactorNumber + "…");
+        ReactionMediaSourceResolver resolver = new ReactionMediaSourceResolver(this);
+        sourceResolvers.put(reactorNumber, resolver);
+        resolver.resolve(videoId, new ReactionMediaSourceResolver.Callback() {
+            @Override
+            public void onResolved(MediaSource source) {
+                if (isFinishing() || isDestroyed()
+                        || sourceResolvers.get(reactorNumber) != resolver) {
+                    resolver.release();
+                    return;
+                }
+                ReactionPlayerSession session = new ReactionPlayerSession(
+                        ReactionWallActivity.this);
+                reactionSessions.put(reactorNumber, session);
+                LinearLayout tile = reactorTiles.get(reactorNumber);
+                if (tile != null) attachSessionView(reactorNumber, tile);
+                session.prepare(source);
+                session.setMuted(true);
+                if (playbackCoordinator != null) {
+                    playbackCoordinator.addReaction(session, 0L);
+                    playbackCoordinator.synchronizeNow();
+                }
+                status.setText("Reaction " + reactorNumber
+                        + " loaded • muted • synchronised to original");
+                resolver.release();
+                sourceResolvers.remove(reactorNumber);
+            }
+
+            @Override
+            public void onError(String message, Throwable error) {
+                if (sourceResolvers.get(reactorNumber) != resolver) return;
+                resolver.release();
+                sourceResolvers.remove(reactorNumber);
+                status.setText("Reaction " + reactorNumber + " failed: "
+                        + (message == null ? "unknown error" : message));
+            }
+        });
+    }
+
+    private void attachSessionView(int reactorNumber, LinearLayout tile) {
+        ReactionPlayerSession session = reactionSessions.get(reactorNumber);
+        if (session == null) return;
+        tile.removeAllViews();
+        PlayerView playerView = new PlayerView(this);
+        playerView.setUseController(false);
+        session.attach(playerView);
+        tile.addView(playerView, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.MATCH_PARENT));
+    }
+
+    private void removeReaction(int reactorNumber) {
+        ReactionMediaSourceResolver resolver = sourceResolvers.remove(reactorNumber);
+        if (resolver != null) resolver.release();
+        ReactionPlayerSession session = reactionSessions.remove(reactorNumber);
+        if (session != null) {
+            if (playbackCoordinator != null) playbackCoordinator.removeReaction(session);
+            else session.release();
+        }
+        LinearLayout tile = reactorTiles.get(reactorNumber);
+        if (tile != null) {
+            tile.removeAllViews();
+            tile.addView(text("REACTOR " + reactorNumber, 12,
+                    Color.rgb(236, 243, 238), true));
+            tile.addView(text("ADD REACTION", 10,
+                    Color.rgb(111, 188, 143), true));
+        }
     }
 
     private TextView control(String value) {
@@ -256,10 +386,17 @@ public class ReactionWallActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        for (ReactionMediaSourceResolver resolver : sourceResolvers.values()) {
+            resolver.release();
+        }
+        sourceResolvers.clear();
         if (playbackCoordinator != null) {
             playbackCoordinator.release();
             playbackCoordinator = null;
+        } else {
+            for (ReactionPlayerSession session : reactionSessions.values()) session.release();
         }
+        reactionSessions.clear();
         super.onDestroy();
     }
 
