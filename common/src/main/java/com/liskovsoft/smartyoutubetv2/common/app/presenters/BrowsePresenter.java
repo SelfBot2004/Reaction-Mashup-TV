@@ -232,23 +232,19 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
     }
 
     private void initPinnedSections() {
+        // Reaction Wall is a focused music-first TV app. Keep the main browse
+        // navigation to Music (plus Settings when enabled), rather than filling
+        // the home screen with News, Shorts, Trending and unrelated video rows.
         mSections.clear();
 
-        Collection<Video> pinnedItems = getSidebarService().getPinnedItems();
+        BrowseSection music = mSectionsMapping.get(MediaGroup.TYPE_MUSIC);
+        if (music != null) {
+            mSections.add(music);
+        }
 
-        for (Video item : pinnedItems) {
-            if (item != null) {
-                if (item.sectionId == -1) { // pinned channel or playlist
-                    BrowseSection section = createPinnedSection(item);
-                    mSections.add(section);
-                } else {
-                    BrowseSection section = mSectionsMapping.get(item.sectionId);
-
-                    if (section != null) {
-                        mSections.add(section);
-                    }
-                }
-            }
+        BrowseSection settings = mSectionsMapping.get(MediaGroup.TYPE_SETTINGS);
+        if (settings != null && getSidebarService().isSettingsSectionEnabled()) {
+            mSections.add(settings);
         }
     }
 
@@ -303,7 +299,7 @@ public class BrowsePresenter extends BasePresenter<BrowseView> implements Sectio
         // clean up (profile changed etc)
         getView().removeAllSections();
 
-        int bootSectionId = getSidebarService().getBootSectionId();
+        int bootSectionId = MediaGroup.TYPE_MUSIC;
 
         // Empty Home on first run fix. Switch to something non-empty.
         if (!getSignInService().isSigned() && VideoStateService.instance(getContext()).isEmpty()) {
