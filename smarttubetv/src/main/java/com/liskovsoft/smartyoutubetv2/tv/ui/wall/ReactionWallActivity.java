@@ -176,6 +176,9 @@ public class ReactionWallActivity extends Activity {
             ReactionDebugLog.add("Temporary 24K Magic two-reactor trial started");
             loadReaction(1, TRIAL_REACTION_IDS[0]);
             loadReaction(2, TRIAL_REACTION_IDS[1]);
+        } else {
+            status.setText("Play Bruno Mars - 24K Magic in SmartTube, then reopen Reaction Wall");
+            ReactionDebugLog.add("24K Magic trial waiting: no original master playback detected");
         }
     }
 
