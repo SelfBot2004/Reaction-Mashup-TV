@@ -173,9 +173,11 @@ public class ReactionWallActivity extends Activity {
         // Reuse SmartTube's existing playback timeline; do not create a second
         // copy of the original video or replace its player.
         PlaybackView masterPlayer = PlaybackPresenter.getCurrentPlayerView();
+        String requestedVideoId = getIntent().getStringExtra("reaction_wall_video_id");
         boolean isTrialMaster = masterPlayer != null && masterPlayer.containsMedia()
                 && masterPlayer.getVideo() != null
-                && "UqyT8IEBkvY".equals(masterPlayer.getVideo().videoId);
+                && "UqyT8IEBkvY".equals(requestedVideoId)
+                && requestedVideoId.equals(masterPlayer.getVideo().videoId);
         if (isTrialMaster) {
             playbackCoordinator = new ReactionPlaybackCoordinator(masterPlayer);
             status.setText("MASTER TIMELINE CONNECTED • loading temporary 24K Magic test reactions");
