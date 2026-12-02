@@ -320,6 +320,7 @@ public class ReactionWallActivity extends Activity {
 
     private void setReactorCount(int count) {
         reactorCount = Math.max(1, Math.min(MAX_REACTORS, count));
+        selectedReactor = Math.max(1, Math.min(selectedReactor, reactorCount));
         countLabel.setText(reactorCount + " / " + MAX_REACTORS);
         reactorGrid.removeAllViews();
         reactorTiles.clear();
