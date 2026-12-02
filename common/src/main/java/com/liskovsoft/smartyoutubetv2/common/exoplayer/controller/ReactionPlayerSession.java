@@ -138,7 +138,7 @@ public final class ReactionPlayerSession {
                              boolean masterPlaying, float masterSpeed) {
         ensureActive();
         if (masterPositionMs < 0L || player.getPlaybackState() != Player.STATE_READY) {
-            player.setPlayWhenReady(false);
+            if (player.getPlayWhenReady()) player.setPlayWhenReady(false);
             return;
         }
 
