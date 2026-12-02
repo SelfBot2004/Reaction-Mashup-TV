@@ -36,6 +36,9 @@ public class ReactionWallActivity extends Activity {
     private static final int PANEL = Color.rgb(28, 36, 32);
     private static final int ACCENT = Color.rgb(57, 217, 138);
     private static final int MAX_REACTORS = 16;
+    // Keep the unverified target TV within a conservative decoder budget until
+    // staged concurrency tests establish a safe higher limit.
+    private static final int MAX_ACTIVE_REACTIONS = 2;
 
     private LinearLayout root;
     private TextView countLabel;
@@ -184,8 +187,8 @@ public class ReactionWallActivity extends Activity {
                 }
             }
         }
-        status.setText(reactorCount + " reactor slot" + (reactorCount == 1 ? "" : "s")
-                + " • add a YouTube source • loaded audio starts muted");
+        status.setText(reactorCount + " reactor slots • " + reactionSessions.size()
+                + "/" + MAX_ACTIVE_REACTIONS + " active during initial device testing");
         if (reactorGrid.getChildCount() > 0) {
             int focusIndex = Math.max(0, Math.min(selectedReactor - 1,
                     reactorCount - 1));
@@ -294,6 +297,12 @@ public class ReactionWallActivity extends Activity {
     }
 
     private void loadReaction(int reactorNumber, String videoId) {
+        if (!reactionSessions.containsKey(reactorNumber)
+                && reactionSessions.size() >= MAX_ACTIVE_REACTIONS) {
+            status.setText("Device test limit: " + MAX_ACTIVE_REACTIONS
+                    + " active reactions for now • remove one before adding another");
+            return;
+        }
         removeReaction(reactorNumber);
         status.setText("Resolving reaction " + reactorNumber + "…");
         ReactionMediaSourceResolver resolver = new ReactionMediaSourceResolver(this);
