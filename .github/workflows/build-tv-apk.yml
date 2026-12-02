@@ -29,6 +29,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
       # GitHub's ubuntu-latest image already includes the Android SDK.
       # Avoid setup-android's legacy "tools" package install; Google removed that package.
