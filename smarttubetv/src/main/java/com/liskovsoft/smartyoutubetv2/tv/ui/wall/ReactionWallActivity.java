@@ -25,6 +25,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
 import com.google.android.exoplayer2.source.MediaSource;
 import com.google.android.exoplayer2.ui.PlayerView;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ExoPlayerController;
+import com.liskovsoft.smartyoutubetv2.tv.ui.playback.PlaybackFragment;
 import com.google.android.exoplayer2.SimpleExoPlayer;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionMediaSourceResolver;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionPlaybackCoordinator;
@@ -92,8 +93,11 @@ public class ReactionWallActivity extends Activity {
         root.setBackgroundColor(BG);
         root.setPadding(dp(20), dp(10), dp(20), dp(10));
 
-        PlaybackPresenter presenter = PlaybackPresenter.instance(this);
-        masterController = presenter.getController(ExoPlayerController.class);
+        PlaybackPresenter.instance(this);
+        PlaybackView currentPlayback = PlaybackPresenter.getCurrentPlayerView();
+        if (currentPlayback instanceof PlaybackFragment) {
+            masterController = ((PlaybackFragment) currentPlayback).getExoPlayerController();
+        }
         masterExoPlayer = masterController != null ? masterController.getPlayer() : null;
         originalMasterView = masterController != null ? masterController.getPlayerView() : null;
 
