@@ -145,7 +145,8 @@ public final class ReactionMediaSourceResolver {
         }
         released = true;
         cancelRequest();
-        mediaSourceFactory.release();
+        // ExoMediaSourceFactory owns no closeable resources in this upstream
+        // implementation; each MediaSource/player owns its own playback lifecycle.
         mainHandler.removeCallbacksAndMessages(null);
     }
 
