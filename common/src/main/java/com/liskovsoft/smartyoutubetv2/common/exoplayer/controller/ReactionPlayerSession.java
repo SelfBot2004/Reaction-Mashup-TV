@@ -5,6 +5,7 @@ import android.content.Context;
 import com.google.android.exoplayer2.DefaultLoadControl;
 import com.google.android.exoplayer2.DefaultRenderersFactory;
 import com.google.android.exoplayer2.ExoPlayerFactory;
+import com.google.android.exoplayer2.PlaybackParameters;
 import com.google.android.exoplayer2.Player;
 import com.google.android.exoplayer2.SimpleExoPlayer;
 import com.google.android.exoplayer2.source.MediaSource;
@@ -24,7 +25,8 @@ import com.google.android.exoplayer2.ui.PlayerView;
  * speech isolation and automatic drift correction are handled elsewhere.
  */
 public final class ReactionPlayerSession {
-    private static final long SEEK_CORRECTION_THRESHOLD_MS = 250L;
+    private static final long SEEK_CORRECTION_THRESHOLD_MS = 1_000L;
+    private static final long SPEED_CORRECTION_THRESHOLD_MS = 250L;
 
     private final SimpleExoPlayer player;
     private PlayerView attachedView;
@@ -110,20 +112,39 @@ public final class ReactionPlayerSession {
      * small differences are left alone to avoid constant seek churn.
      */
     public void syncToMaster(long masterPositionMs, long offsetMs, boolean masterPlaying) {
+        syncToMaster(masterPositionMs, offsetMs, masterPlaying, 1.0f);
+    }
+
+    /**
+     * Follow the master clock. Moderate drift is corrected with a small temporary
+     * playback-rate adjustment; large drift is corrected with a seek. The master
+     * player's requested speed is preserved as the baseline.
+     */
+    public void syncToMaster(long masterPositionMs, long offsetMs,
+                             boolean masterPlaying, float masterSpeed) {
         ensureActive();
-        if (masterPositionMs < 0L) {
+        if (masterPositionMs < 0L || player.getPlaybackState() != Player.STATE_READY) {
             player.setPlayWhenReady(false);
             return;
         }
 
         long targetPositionMs = Math.max(0L, masterPositionMs + offsetMs);
         long currentPositionMs = player.getCurrentPosition();
-        if (player.getPlaybackState() == Player.STATE_IDLE
-                || Math.abs(currentPositionMs - targetPositionMs) > SEEK_CORRECTION_THRESHOLD_MS) {
+        long driftMs = targetPositionMs - currentPositionMs;
+        float safeMasterSpeed = masterSpeed > 0.0f ? masterSpeed : 1.0f;
+
+        if (Math.abs(driftMs) > SEEK_CORRECTION_THRESHOLD_MS) {
             player.seekTo(targetPositionMs);
+            player.setPlaybackParameters(new PlaybackParameters(safeMasterSpeed, 1.0f));
+        } else if (Math.abs(driftMs) > SPEED_CORRECTION_THRESHOLD_MS) {
+            float correction = driftMs > 0L ? 1.03f : 0.97f;
+            player.setPlaybackParameters(new PlaybackParameters(
+                    safeMasterSpeed * correction, 1.0f));
+        } else {
+            player.setPlaybackParameters(new PlaybackParameters(safeMasterSpeed, 1.0f));
         }
 
-        player.setPlayWhenReady(masterPlaying && player.getPlaybackState() != Player.STATE_IDLE);
+        player.setPlayWhenReady(masterPlaying);
     }
 
     /** Pause this reaction without releasing its decoder or buffered media. */
