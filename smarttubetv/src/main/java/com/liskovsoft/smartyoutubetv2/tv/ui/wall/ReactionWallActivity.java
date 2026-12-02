@@ -233,6 +233,17 @@ public class ReactionWallActivity extends Activity {
             selectedReactor = number;
             showSourceDialog(number);
         });
+        tile.setOnLongClickListener(v -> {
+            ReactionPlayerSession session = reactionSessions.get(number);
+            if (session == null) {
+                status.setText("Hold a loaded reactor to toggle its commentary audio");
+                return true;
+            }
+            session.setMuted(!session.isMuted());
+            status.setText("Reactor " + number + " audio "
+                    + (session.isMuted() ? "muted" : "enabled"));
+            return true;
+        });
 
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
