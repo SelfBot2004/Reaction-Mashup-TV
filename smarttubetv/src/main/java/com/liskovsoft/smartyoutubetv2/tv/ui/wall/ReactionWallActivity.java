@@ -850,6 +850,7 @@ public class ReactionWallActivity extends Activity {
         failedReactors.remove(reactorNumber);
         showTileMessage(reactorNumber, "ADD REACTION");
         refreshSelectedAudioControls();
+        saveWallState();
     }
 
     private TextView control(String value) {
