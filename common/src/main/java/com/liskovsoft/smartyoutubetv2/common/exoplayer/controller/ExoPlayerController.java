@@ -262,6 +262,16 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
     public void setPlayerView(PlayerView playerView) {
         mPlayerView = playerView;
     }
+
+    /** Exposes the existing master player for temporary in-app preview surfaces. */
+    public SimpleExoPlayer getPlayer() {
+        return mPlayer;
+    }
+
+    /** Returns SmartTube's original PlayerView so it can be restored after a preview. */
+    public PlayerView getPlayerView() {
+        return mPlayerView;
+    }
     
     public void setTrackSelector(DefaultTrackSelector trackSelector) {
         mTrackSelectorManager.setTrackSelector(trackSelector);
