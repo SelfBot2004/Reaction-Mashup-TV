@@ -28,9 +28,8 @@ import java.util.Map;
 /**
  * Dynamic Reaction Mashup wall preview.
  *
- * Supports 1-16 reactor slots. The activity can now detect and follow the
- * existing SmartTube master playback timeline. Reaction source selection,
- * video-surface attachment and per-reactor audio mixing are not connected yet.
+ * Supports 1-16 reactor slots, independent reaction sources and per-reactor
+ * commentary controls. The existing SmartTube player remains the master clock.
  */
 public class ReactionWallActivity extends Activity {
     private static final int BG = Color.rgb(17, 22, 19);
@@ -223,8 +222,9 @@ public class ReactionWallActivity extends Activity {
                     focused ? ACCENT : Color.rgb(54, 66, 83), focused ? 12 : 10));
             if (focused) {
                 selectedReactor = number;
-                status.setText("Reactor " + number
-                        + " selected • source selection will be connected next");
+                status.setText(reactionSessions.containsKey(number)
+                        ? "Reactor " + number + " • OK: replace source • hold: mute"
+                        : "Reactor " + number + " • OK: add a YouTube reaction");
             }
         });
         reactorTiles.put(number, tile);
@@ -338,12 +338,64 @@ public class ReactionWallActivity extends Activity {
         ReactionPlayerSession session = reactionSessions.get(reactorNumber);
         if (session == null) return;
         tile.removeAllViews();
+
         PlayerView playerView = new PlayerView(this);
         playerView.setUseController(false);
+        playerView.setResizeMode(com.google.android.exoplayer2.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT);
         session.attach(playerView);
         tile.addView(playerView, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.MATCH_PARENT));
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        LinearLayout audioControls = new LinearLayout(this);
+        audioControls.setGravity(Gravity.CENTER);
+        audioControls.setOrientation(LinearLayout.HORIZONTAL);
+
+        TextView quieter = audioControl("−");
+        quieter.setContentDescription("Lower reactor " + reactorNumber + " volume");
+        quieter.setOnClickListener(v -> {
+            session.setVolume(session.getVolume() - 0.1f);
+            status.setText("Reactor " + reactorNumber + " volume "
+                    + Math.round(session.getVolume() * 100) + "%");
+        });
+        audioControls.addView(quieter, new LinearLayout.LayoutParams(0, dp(30), 1f));
+
+        TextView mute = audioControl(session.isMuted() ? "MUTED" : "AUDIO");
+        mute.setContentDescription("Toggle reactor " + reactorNumber + " audio");
+        mute.setOnClickListener(v -> {
+            session.setMuted(!session.isMuted());
+            mute.setText(session.isMuted() ? "MUTED" : "AUDIO");
+            status.setText("Reactor " + reactorNumber + " audio "
+                    + (session.isMuted() ? "muted" : "enabled"));
+        });
+        audioControls.addView(mute, new LinearLayout.LayoutParams(0, dp(30), 1.5f));
+
+        TextView louder = audioControl("+");
+        louder.setContentDescription("Raise reactor " + reactorNumber + " volume");
+        louder.setOnClickListener(v -> {
+            session.setVolume(session.getVolume() + 0.1f);
+            status.setText("Reactor " + reactorNumber + " volume "
+                    + Math.round(session.getVolume() * 100) + "%");
+        });
+        audioControls.addView(louder, new LinearLayout.LayoutParams(0, dp(30), 1f));
+
+        LinearLayout.LayoutParams audioParams = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(34));
+        audioParams.topMargin = dp(2);
+        tile.addView(audioControls, audioParams);
+    }
+
+    private TextView audioControl(String value) {
+        TextView view = text(value, 10, Color.WHITE, true);
+        view.setFocusable(true);
+        view.setClickable(true);
+        view.setGravity(Gravity.CENTER);
+        view.setBackground(background(Color.rgb(35, 45, 40),
+                Color.rgb(70, 100, 82), 5));
+        view.setOnFocusChangeListener((v, focused) ->
+                view.setBackground(background(focused ? Color.rgb(38, 62, 46)
+                        : Color.rgb(35, 45, 40), focused ? ACCENT
+                        : Color.rgb(70, 100, 82), 5)));
+        return view;
     }
 
     private void removeReaction(int reactorNumber) {
