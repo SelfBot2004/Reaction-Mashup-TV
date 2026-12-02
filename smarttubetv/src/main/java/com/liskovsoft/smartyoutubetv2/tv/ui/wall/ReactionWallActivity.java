@@ -49,9 +49,9 @@ import java.util.Set;
  * commentary controls. The existing SmartTube player remains the visible master.
  */
 public class ReactionWallActivity extends Activity {
-    private static final int BG = Color.rgb(17, 22, 19);
-    private static final int PANEL = Color.rgb(28, 36, 32);
-    private static final int ACCENT = Color.rgb(57, 217, 138);
+    private static final int BG = Color.rgb(13, 7, 26);
+    private static final int PANEL = Color.rgb(27, 19, 42);
+    private static final int ACCENT = Color.rgb(180, 44, 255);
     private static final int MAX_REACTORS = 16;
     // Keep the unverified target TV within a conservative decoder budget until
     // staged concurrency tests establish a safe higher limit.
@@ -177,7 +177,7 @@ public class ReactionWallActivity extends Activity {
         masterTile.setFocusableInTouchMode(true);
         masterTile.setClickable(true);
         masterTile.setPadding(dp(4), dp(4), dp(4), dp(4));
-        masterTile.setBackground(background(Color.rgb(28, 49, 37), ACCENT, 10));
+        masterTile.setBackground(background(Color.rgb(35, 19, 58), ACCENT, 10));
         masterWallView = new PlayerView(this);
         masterWallView.setUseController(false);
         masterWallView.setResizeMode(com.google.android.exoplayer2.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT);
@@ -201,8 +201,8 @@ public class ReactionWallActivity extends Activity {
         masterTile.setOnClickListener(v ->
                 status.setText("Original video • original audio remains the master"));
         masterTile.setOnFocusChangeListener((v, focused) -> {
-            v.setBackground(background(focused ? Color.rgb(38, 62, 46)
-                    : Color.rgb(28, 49, 37), ACCENT, focused ? 14 : 10));
+            v.setBackground(background(focused ? Color.rgb(57, 30, 88)
+                    : Color.rgb(35, 19, 58), ACCENT, focused ? 14 : 10));
             if (focused) status.setText("Original video selected • master audio");
         });
         LinearLayout controls = new LinearLayout(this);
@@ -446,12 +446,12 @@ public class ReactionWallActivity extends Activity {
         tile.setFocusableInTouchMode(true);
         tile.setClickable(true);
         tile.setPadding(dp(4), dp(4), dp(4), dp(4));
-        tile.setBackground(background(PANEL, Color.rgb(58, 76, 64), 8));
+        tile.setBackground(background(PANEL, Color.rgb(79, 50, 110), 8));
 
         TextView heading = text("REACTOR " + number, gridSize >= 5 ? 8 : gridSize == 4 ? 9 : 11,
                 Color.rgb(236, 243, 238), true);
         TextView detail = text("PRESS OK TO ADD", gridSize >= 5 ? 7 : 9,
-                Color.rgb(111, 188, 143), true);
+                Color.rgb(197, 145, 255), true);
         tile.setContentDescription("Reactor " + number
                 + (reactionSessions.containsKey(number)
                 ? ", press OK to replace reaction" : ", press OK to add a YouTube reaction"));
@@ -465,7 +465,7 @@ public class ReactionWallActivity extends Activity {
         tile.addView(detail, detailParams);
 
         tile.setOnFocusChangeListener((v, focused) -> {
-            v.setBackground(background(focused ? Color.rgb(38, 62, 46) : PANEL,
+            v.setBackground(background(focused ? Color.rgb(57, 30, 88) : PANEL,
                     focused ? ACCENT : Color.rgb(54, 66, 83), focused ? 12 : 8));
             if (focused) {
                 selectedReactor = number;
@@ -727,7 +727,7 @@ public class ReactionWallActivity extends Activity {
         TextView stateLabel = text(
                 failedReactors.contains(reactorNumber) ? "FAILED"
                         : getPlaybackStateLabel(session.getPlaybackState(), session.isPlaying()),
-                8, Color.rgb(111, 188, 143), true);
+                8, Color.rgb(197, 145, 255), true);
         stateLabel.setSingleLine(true);
         tile.addView(stateLabel, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(16)));
@@ -765,7 +765,7 @@ public class ReactionWallActivity extends Activity {
         tile.addView(text("REACTOR " + reactorNumber,
                 reactorCount > 9 ? 9 : 11, Color.rgb(236, 243, 238), true));
         tile.addView(text(message, reactorCount > 9 ? 7 : 9,
-                Color.rgb(111, 188, 143), true));
+                Color.rgb(197, 145, 255), true));
     }
 
     private void refreshSelectedAudioControls() {
@@ -858,12 +858,12 @@ public class ReactionWallActivity extends Activity {
         view.setFocusable(true);
         view.setClickable(true);
         view.setGravity(Gravity.CENTER);
-        view.setBackground(background(Color.rgb(35, 45, 40),
-                Color.rgb(70, 100, 82), 5));
+        view.setBackground(background(Color.rgb(37, 25, 56),
+                Color.rgb(100, 55, 145), 5));
         view.setOnFocusChangeListener((v, focused) ->
-                view.setBackground(background(focused ? Color.rgb(38, 62, 46)
-                        : Color.rgb(35, 45, 40), focused ? ACCENT
-                        : Color.rgb(70, 100, 82), 5)));
+                view.setBackground(background(focused ? Color.rgb(57, 30, 88)
+                        : Color.rgb(37, 25, 56), focused ? ACCENT
+                        : Color.rgb(100, 55, 145), 5)));
         return view;
     }
 
@@ -949,7 +949,7 @@ public class ReactionWallActivity extends Activity {
         view.setGravity(Gravity.CENTER);
         view.setBackground(background(PANEL, Color.rgb(54, 66, 83), 7));
         view.setOnFocusChangeListener((v, focused) ->
-                v.setBackground(background(focused ? Color.rgb(34, 49, 62) : PANEL,
+                v.setBackground(background(focused ? Color.rgb(58, 35, 86) : PANEL,
                         focused ? ACCENT : Color.rgb(54, 66, 83), focused ? 10 : 7)));
         view.setMinWidth(dp(38));
         view.setMinHeight(dp(32));
