@@ -4,6 +4,7 @@ import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.Inet4Address;
+import java.net.InetAddress;
 import java.net.NetworkInterface;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -101,9 +102,12 @@ public final class DebugLogShareServer {
         Enumeration<NetworkInterface> interfaces = NetworkInterface.getNetworkInterfaces();
         for (NetworkInterface network : Collections.list(interfaces)) {
             if (!network.isUp() || network.isLoopback()) continue;
-            for (Inet4Address address : Collections.list(network.getInetAddresses())) {
-                if (!address.isLoopbackAddress() && !address.isLinkLocalAddress()) {
-                    return address.getHostAddress();
+            for (InetAddress candidate : Collections.list(network.getInetAddresses())) {
+                if (candidate instanceof Inet4Address) {
+                    Inet4Address address = (Inet4Address) candidate;
+                    if (!address.isLoopbackAddress() && !address.isLinkLocalAddress()) {
+                        return address.getHostAddress();
+                    }
                 }
             }
         }
