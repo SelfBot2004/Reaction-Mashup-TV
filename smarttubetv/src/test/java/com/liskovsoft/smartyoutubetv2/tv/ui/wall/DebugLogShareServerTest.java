@@ -1,4 +1,4 @@
-package com.liskovsoft.smartyoutubetv.tv.ui.wall;
+package com.liskovsoft.smartyoutubetv2.tv.ui.wall;
 
 import org.junit.Test;
 
