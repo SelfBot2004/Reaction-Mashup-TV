@@ -17,7 +17,7 @@ import java.util.Map;
  * the caller; this class does not discover or download videos.
  */
 public final class ReactionPlaybackCoordinator {
-    private static final long SYNC_INTERVAL_MS = 1_000L;
+    private static final long SYNC_INTERVAL_MS = 500L;
 
     private final PlayerEngine masterController;
     private final Handler handler = new Handler(Looper.getMainLooper());
