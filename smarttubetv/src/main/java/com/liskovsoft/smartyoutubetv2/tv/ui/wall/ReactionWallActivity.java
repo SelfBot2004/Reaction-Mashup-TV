@@ -423,9 +423,11 @@ public class ReactionWallActivity extends Activity {
         // The weighted Spec overload is API 21+, while SmartTube still supports
         // API 17. FILL keeps each child fitted to its allocated grid cell without
         // invoking that newer overload.
+        // Use the alignment-plus-weight overload available since GridLayout
+        // was introduced; the shorter weighted overload requires API 21.
         GridLayout.LayoutParams params = new GridLayout.LayoutParams(
-                GridLayout.spec(row, rowSpan, GridLayout.FILL),
-                GridLayout.spec(column, columnSpan, GridLayout.FILL));
+                GridLayout.spec(row, rowSpan, GridLayout.FILL, 1f),
+                GridLayout.spec(column, columnSpan, GridLayout.FILL, 1f));
         params.width = 0;
         params.height = 0;
         params.setGravity(Gravity.FILL);
