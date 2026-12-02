@@ -30,19 +30,35 @@ public final class PlaybackAudioEffects {
     }
 
     public short getNumberOfBands() {
-        return mEqualizer != null ? mEqualizer.getNumberOfBands() : 0;
+        try {
+            return mEqualizer != null ? mEqualizer.getNumberOfBands() : 0;
+        } catch (RuntimeException ignored) {
+            return 0;
+        }
     }
 
     public short[] getBandLevelRange() {
-        return mEqualizer != null ? mEqualizer.getBandLevelRange() : new short[] {0, 0};
+        try {
+            return mEqualizer != null ? mEqualizer.getBandLevelRange() : new short[] {0, 0};
+        } catch (RuntimeException ignored) {
+            return new short[] {0, 0};
+        }
     }
 
     public int getCenterFrequency(short band) {
-        return mEqualizer != null ? mEqualizer.getCenterFreq(band) : 0;
+        try {
+            return mEqualizer != null ? mEqualizer.getCenterFreq(band) : 0;
+        } catch (RuntimeException ignored) {
+            return 0;
+        }
     }
 
     public short getBandLevel(short band) {
-        return mEqualizer != null ? mEqualizer.getBandLevel(band) : 0;
+        try {
+            return mEqualizer != null ? mEqualizer.getBandLevel(band) : 0;
+        } catch (RuntimeException ignored) {
+            return 0;
+        }
     }
 
     public void setBandLevel(short band, short level) {
@@ -61,12 +77,20 @@ public final class PlaybackAudioEffects {
     }
 
     public short getNumberOfPresets() {
-        return mEqualizer != null ? mEqualizer.getNumberOfPresets() : 0;
+        try {
+            return mEqualizer != null ? mEqualizer.getNumberOfPresets() : 0;
+        } catch (RuntimeException ignored) {
+            return 0;
+        }
     }
 
     public String getPresetName(short preset) {
-        return mEqualizer != null && preset >= 0 && preset < getNumberOfPresets()
-                ? mEqualizer.getPresetName(preset) : null;
+        try {
+            return mEqualizer != null && preset >= 0 && preset < getNumberOfPresets()
+                    ? mEqualizer.getPresetName(preset) : null;
+        } catch (RuntimeException ignored) {
+            return null;
+        }
     }
 
     public void usePreset(short preset) {
