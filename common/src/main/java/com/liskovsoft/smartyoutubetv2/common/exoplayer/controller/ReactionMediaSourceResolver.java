@@ -1,0 +1,150 @@
+package com.liskovsoft.smartyoutubetv2.common.exoplayer.controller;
+
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+
+import com.google.android.exoplayer2.source.MediaSource;
+import com.liskovsoft.mediaserviceinterfaces.ServiceManager;
+import com.liskovsoft.mediaserviceinterfaces.data.MediaItemFormatInfo;
+import com.liskovsoft.smartyoutubetv2.common.exoplayer.ExoMediaSourceFactory;
+import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
+
+import io.reactivex.disposables.Disposable;
+
+/**
+ * Resolves a YouTube video ID into a MediaSource suitable for an independent
+ * reaction player. Uses the same media-service format information and source
+ * builders as the main SmartTube player.
+ *
+ * All callbacks are delivered on the main thread so callers can safely attach
+ * the resulting source to a ReactionPlayerSession.
+ */
+public final class ReactionMediaSourceResolver {
+    public interface Callback {
+        void onResolved(MediaSource source);
+        void onError(String message, Throwable error);
+    }
+
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final ExoMediaSourceFactory mediaSourceFactory;
+    private Disposable activeRequest;
+    private boolean released;
+
+    public ReactionMediaSourceResolver(Context context) {
+        if (context == null) {
+            throw new IllegalArgumentException("Context must not be null");
+        }
+        mediaSourceFactory = new ExoMediaSourceFactory(context.getApplicationContext());
+    }
+
+    /**
+     * Resolve one YouTube ID. Starting a new request cancels the previous one.
+     * The returned MediaSource is not prepared; the caller owns its playback.
+     */
+    public void resolve(String videoId, Callback callback) {
+        ensureActive();
+        if (videoId == null || videoId.trim().isEmpty()) {
+            postError(callback, "A YouTube video ID is required", null);
+            return;
+        }
+        if (callback == null) {
+            throw new IllegalArgumentException("Callback must not be null");
+        }
+
+        cancelRequest();
+
+        ServiceManager service = YouTubeServiceManager.instance();
+        activeRequest = service.getMediaItemService()
+                .getFormatInfoObserve(videoId.trim())
+                .subscribe(formatInfo -> handleFormatInfo(formatInfo, callback),
+                        error -> postError(callback, "Unable to resolve reaction video", error));
+    }
+
+    private void handleFormatInfo(MediaItemFormatInfo formatInfo, Callback callback) {
+        if (released) {
+            return;
+        }
+        if (formatInfo == null) {
+            postError(callback, "The video service returned no format information", null);
+            return;
+        }
+        if (formatInfo.isUnplayable()) {
+            postError(callback, formatInfo.getPlayabilityReason(), null);
+            return;
+        }
+
+        try {
+            MediaSource source = createMediaSource(formatInfo);
+            if (source == null) {
+                postError(callback, "No supported playback format was returned", null);
+                return;
+            }
+            mainHandler.post(() -> {
+                if (!released) {
+                    callback.onResolved(source);
+                }
+            });
+        } catch (Throwable error) {
+            postError(callback, "Could not create the reaction media source", error);
+        }
+    }
+
+    private MediaSource createMediaSource(MediaItemFormatInfo info) {
+        // Mirror SmartTube's normal preference order, using its adaptive
+        // formats first and falling back to live manifests or progressive URLs.
+        if (info.containsDashFormats()) {
+            return mediaSourceFactory.fromDashFormatInfo(info);
+        }
+        if (info.containsSabrFormats()) {
+            return mediaSourceFactory.fromSabrFormatInfo(info);
+        }
+        if (info.isLive() && info.containsDashUrl()) {
+            return mediaSourceFactory.fromDashManifestUrl(info.getDashManifestUrl());
+        }
+        if (info.isLive() && info.containsHlsUrl()) {
+            return mediaSourceFactory.fromHlsPlaylist(info.getHlsManifestUrl());
+        }
+        if (info.containsUrlFormats()) {
+            java.util.List<String> urls = info.createUrlList();
+            if (urls != null && !urls.isEmpty()) {
+                return mediaSourceFactory.fromUrlList(urls);
+            }
+        }
+        return null;
+    }
+
+    private void postError(Callback callback, String message, Throwable error) {
+        if (callback == null) {
+            return;
+        }
+        mainHandler.post(() -> {
+            if (!released) {
+                callback.onError(message, error);
+            }
+        });
+    }
+
+    public void cancelRequest() {
+        if (activeRequest != null) {
+            activeRequest.dispose();
+            activeRequest = null;
+        }
+    }
+
+    public void release() {
+        if (released) {
+            return;
+        }
+        released = true;
+        cancelRequest();
+        mediaSourceFactory.release();
+        mainHandler.removeCallbacksAndMessages(null);
+    }
+
+    private void ensureActive() {
+        if (released) {
+            throw new IllegalStateException("ReactionMediaSourceResolver has been released");
+        }
+    }
+}
