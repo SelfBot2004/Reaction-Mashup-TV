@@ -133,7 +133,7 @@ public class ReactionWallActivity extends Activity {
 
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title = text("REACTION MASHUP TV", 18, Color.WHITE, true);
+        TextView title = text("REACTION WALL", 18, Color.WHITE, true);
         header.addView(title, new LinearLayout.LayoutParams(0, dp(32), 1));
         TextView exportLog = text("DEBUG LOG / QR", 12, Color.WHITE, true);
         exportLog.setFocusable(true);
