@@ -122,8 +122,8 @@ See YOUTUBE_FEATURES_INTEGRATION.md.
   - fdroid: com.selfbot2004.reactionmashtv.fdroid
 - Side-by-side installation with ordinary SmartTube is a hard requirement and remains to be tested on the TV.
 - Google/Firebase upstream config is guarded for the fork; verify no upstream project identity or credentials leak into the app.
-- GitHub Actions workflows exist for debug and TV APK builds. The current-head workflows at commit `cb4574f` failed before APK compilation: the TV workflow ran unrelated legacy tests that attempted external Maven downloads, and the debug lint workflow reported an API 21-only `GridLayout.spec()` overload in the new wall. These blockers are being corrected; no current-head APK artifact is available until a subsequent build passes.
-- No release signing/update identity or on-TV installation verification should be claimed until tested.
+- Both current-head GitHub Actions workflows passed at commit `0116773` on 2 December 2026. The dedicated Android TV workflow passed the reaction sync/parser tests, diagnostic-server tests, Android TV lint and `ststableDebug` APK compilation; its APK artifact was published. The separate beta workflow also passed lint and `stbetaRelease` compilation and uploaded ARM64, ARMv7, x86 and universal APK artifacts. The TV universal APK was downloaded and inspected as a 44 MB artifact. These are debug/test builds, not release-signed builds.
+- The APK builds use the Android debug signing key because no project release keystore is configured. Release signing/update identity and on-TV installation/side-by-side verification remain outstanding. VirusTotal scanning was skipped because no API key is configured.
 - User has no PC and primarily works from Android; use GitHub/cloud builds and phone-friendly steps.
 
 ## Current implementation reality (do not overstate)
@@ -137,12 +137,12 @@ See YOUTUBE_FEATURES_INTEGRATION.md.
 - Automatic chapters: design/requirements only; no generation provider/pipeline or creator controls yet.
 - Discovery, thumbnail picker, Familiar Creator Boost and sign-in are largely design/algorithm work, not finished user-facing implementations.
 - Do not describe any of these foundations as completed features until wired, built and tested.
-- Reaction Wall playback code must not be described as stable until the current-head build passes and master-surface lifecycle, one/two-stream playback, audio isolation and seek/pause recovery are exercised on the target TV.
+- The current-head cloud build now passes, but Reaction Wall playback code must not be described as stable until master-surface lifecycle, one/two-stream playback, audio isolation and seek/pause recovery are exercised on the target TV.
 
 ## Development order / gates
 
-1. Keep the current branch compiling; obtain a green current-head cloud build and inspect artifacts.
-2. Verify app installs alongside SmartTube on the target TV without package, data, playback or update conflict.
+1. [Passed 2 December 2026] Keep the current branch compiling; both current-head cloud builds are green, and the Android TV APK artifact has been inspected. Continue guarding this baseline with every subsequent commit.
+2. [Pending device test] Verify app installs alongside SmartTube on the target TV without package, data, playback or update conflict.
 3. Finish the four-reactor default wall UI and source selection experience.
 4. Integrate the original player as master, then one independent reactor player using local/owned/licensed test clips. Validate lifecycle and resource ownership before expanding.
 5. Prove clean original audio plus one separately controlled reactor commentary stream; then test four streams and drift correction.
