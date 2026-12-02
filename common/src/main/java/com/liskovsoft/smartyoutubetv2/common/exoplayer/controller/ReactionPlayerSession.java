@@ -25,9 +25,6 @@ import com.google.android.exoplayer2.ui.PlayerView;
  * speech isolation and automatic drift correction are handled elsewhere.
  */
 public final class ReactionPlayerSession {
-    private static final long SEEK_CORRECTION_THRESHOLD_MS = 2_500L;
-    private static final long SPEED_CORRECTION_THRESHOLD_MS = 300L;
-
     private final SimpleExoPlayer player;
     private PlayerView attachedView;
     private boolean muted = true;
@@ -49,6 +46,7 @@ public final class ReactionPlayerSession {
         DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
                 .setBufferDurationsMs(8_000, 20_000, 1_000, 2_000)
                 .setBackBuffer(0, false)
+                .setTargetBufferBytes(8 * 1024 * 1024)
                 .createDefaultLoadControl();
 
         player = ExoPlayerFactory.newSimpleInstance(
@@ -144,21 +142,18 @@ public final class ReactionPlayerSession {
             return;
         }
 
-        long targetPositionMs = Math.max(0L, masterPositionMs + offsetMs);
+        long targetPositionMs = ReactionSyncPolicy.targetPositionMs(masterPositionMs, offsetMs);
         long currentPositionMs = player.getCurrentPosition();
         long driftMs = targetPositionMs - currentPositionMs;
-        float safeMasterSpeed = masterSpeed > 0.0f ? masterSpeed : 1.0f;
+        float correctedSpeed = ReactionSyncPolicy.correctedSpeed(0L, masterSpeed);
 
-        if (Math.abs(driftMs) > SEEK_CORRECTION_THRESHOLD_MS) {
+        if (ReactionSyncPolicy.shouldSeek(driftMs)) {
             // Avoid repeated seeks for small timing differences; seek only when
             // the two timelines are visibly out of step.
             player.seekTo(targetPositionMs);
-            setPlaybackSpeedIfChanged(safeMasterSpeed);
-        } else if (Math.abs(driftMs) > SPEED_CORRECTION_THRESHOLD_MS) {
-            float correction = driftMs > 0L ? 1.02f : 0.98f;
-            setPlaybackSpeedIfChanged(safeMasterSpeed * correction);
+            setPlaybackSpeedIfChanged(correctedSpeed);
         } else {
-            setPlaybackSpeedIfChanged(safeMasterSpeed);
+            setPlaybackSpeedIfChanged(ReactionSyncPolicy.correctedSpeed(driftMs, masterSpeed));
         }
 
         if (player.getPlayWhenReady() != masterPlaying) {
