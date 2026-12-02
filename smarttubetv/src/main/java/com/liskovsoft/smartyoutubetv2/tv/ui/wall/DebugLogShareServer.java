@@ -141,10 +141,10 @@ public final class DebugLogShareServer {
         boolean tooLong = false;
         int value;
         while ((value = reader.read()) != -1) {
-            if (value == '\\n') {
+            if (value == '\n') {
                 break;
             }
-            if (value == '\\r') {
+            if (value == '\r') {
                 continue;
             }
             if (line.length() < maximumLength) {
