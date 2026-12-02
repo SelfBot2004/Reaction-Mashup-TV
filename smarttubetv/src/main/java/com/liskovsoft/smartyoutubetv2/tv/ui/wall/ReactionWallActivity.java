@@ -135,13 +135,21 @@ public class ReactionWallActivity extends Activity {
         header.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = text("REACTION MASHUP TV", 18, Color.WHITE, true);
         header.addView(title, new LinearLayout.LayoutParams(0, dp(32), 1));
-        TextView exportLog = text("DEBUG LOG / QR", 10, ACCENT, true);
+        TextView exportLog = text("DEBUG LOG / QR", 12, Color.WHITE, true);
         exportLog.setFocusable(true);
+        exportLog.setFocusableInTouchMode(true);
         exportLog.setClickable(true);
-        exportLog.setPadding(dp(10), dp(4), dp(10), dp(4));
+        exportLog.setContentDescription("Open QR code to download the debug log");
+        exportLog.setMinWidth(dp(156));
+        exportLog.setMinHeight(dp(42));
+        exportLog.setPadding(dp(12), dp(6), dp(12), dp(6));
+        exportLog.setBackground(background(Color.rgb(32, 83, 56), ACCENT, 8));
+        exportLog.setOnFocusChangeListener((v, focused) ->
+                v.setBackground(background(focused ? Color.rgb(49, 112, 75)
+                        : Color.rgb(32, 83, 56), ACCENT, 8)));
         exportLog.setOnClickListener(v -> showDebugLogQr());
         header.addView(exportLog);
-        header.addView(text("UP TO 16 REACTOR SLOTS", 11, ACCENT, true));
+        header.addView(text("4 REACTORS • UP TO 2 ACTIVE", 10, ACCENT, true));
         root.addView(header);
 
         masterTile = new LinearLayout(this);
@@ -419,9 +427,9 @@ public class ReactionWallActivity extends Activity {
             addReactorTile(i + 1, positions[i][0], positions[i][1], gridSize);
         }
 
-        status.setText(reactorCount + " reactor slots • "
-                + reactionSessions.size() + " active / " + sourceResolvers.size()
-                + " loading • " + MAX_ACTIVE_REACTIONS + " simultaneous test limit");
+        status.setText(reactorCount + " visible reactor slots • select a tile and press OK to add a YouTube URL"
+                + " • " + reactionSessions.size() + " active / " + sourceResolvers.size()
+                + " loading • max " + MAX_ACTIVE_REACTIONS + " active");
         refreshSelectedAudioControls();
         LinearLayout selectedTile = reactorTiles.get(selectedReactor);
         if (selectedTile != null) selectedTile.requestFocus();
@@ -455,8 +463,13 @@ public class ReactionWallActivity extends Activity {
 
         TextView heading = text("REACTOR " + number, gridSize >= 5 ? 8 : gridSize == 4 ? 9 : 11,
                 Color.rgb(236, 243, 238), true);
-        TextView detail = text("ADD REACTION", gridSize >= 5 ? 7 : 9,
+        TextView detail = text("PRESS OK TO ADD", gridSize >= 5 ? 7 : 9,
                 Color.rgb(111, 188, 143), true);
+        tile.setContentDescription("Reactor " + number
+                + (reactionSessions.containsKey(number)
+                ? ", press OK to replace reaction" : ", press OK to add a YouTube reaction"));
+        tile.setMinimumHeight(dp(72));
+        tile.setMinimumWidth(dp(72));
         tile.addView(heading);
         LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -472,7 +485,7 @@ public class ReactionWallActivity extends Activity {
                 refreshSelectedAudioControls();
                 status.setText(reactionSessions.containsKey(number)
                         ? "Reactor " + number + " • OK: replace source • hold: mute"
-                        : "Reactor " + number + " • OK: add a YouTube reaction");
+                        : "Reactor " + number + " • press OK to paste a YouTube URL or video ID");
             }
         });
         reactorTiles.put(number, tile);
