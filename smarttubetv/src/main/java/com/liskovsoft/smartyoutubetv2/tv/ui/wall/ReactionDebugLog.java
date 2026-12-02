@@ -31,7 +31,12 @@ public final class ReactionDebugLog {
     }
 
     private static String redact(String value) {
-        return value.replaceAll("(?i)(authorization|cookie|token|password|api[_-]?key)=?[^\\s&]*",
+        // Header-style credentials may use ':' and Bearer prefixes; cookie headers
+        // can contain several semicolon-separated values, so redact the whole tail.
+        String safe = value.replaceAll("(?i)(authorization|cookie)\\s*[:=].*",
+                "$1=[REDACTED]");
+        return safe.replaceAll(
+                "(?i)(token|password|api[_-]?key)\\s*[:=]\\s*[\\\"']?[^\\s&;,\\\"']+",
                 "$1=[REDACTED]");
     }
 }
