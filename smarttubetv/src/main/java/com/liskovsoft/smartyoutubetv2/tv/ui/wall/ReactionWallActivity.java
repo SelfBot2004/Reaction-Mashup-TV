@@ -174,8 +174,8 @@ public class ReactionWallActivity extends Activity {
         tile.setFocusable(true);
         tile.setFocusableInTouchMode(true);
         tile.setClickable(true);
-        tile.setPadding(dp(3), dp(3), dp(3), dp(3));
-        tile.setBackground(background(PANEL, Color.rgb(58, 76, 64), 8));
+        tile.setPadding(dp(4), dp(4), dp(4), dp(4));
+        tile.setBackground(background(PANEL, Color.rgb(58, 76, 64), 10));
 
         TextView heading = text("REACTOR " + number, columns == 4 ? 10 : 12,
                 Color.rgb(236, 243, 238), true);
@@ -190,7 +190,7 @@ public class ReactionWallActivity extends Activity {
 
         tile.setOnFocusChangeListener((v, focused) -> {
             v.setBackground(background(focused ? Color.rgb(38, 62, 46) : PANEL,
-                    focused ? ACCENT : Color.rgb(54, 66, 83), focused ? 12 : 8));
+                    focused ? ACCENT : Color.rgb(54, 66, 83), focused ? 12 : 10));
             if (focused) {
                 selectedReactor = number;
                 status.setText("Reactor " + number
@@ -205,7 +205,8 @@ public class ReactionWallActivity extends Activity {
 
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
-        params.setMargins(dp(3), dp(3), dp(3), dp(3));
+        // Keep a visible charcoal gutter between every reactor tile.
+        params.setMargins(dp(5), dp(5), dp(5), dp(5));
         row.addView(tile, params);
     }
 
