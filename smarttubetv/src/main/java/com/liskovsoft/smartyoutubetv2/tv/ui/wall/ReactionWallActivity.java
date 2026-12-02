@@ -132,7 +132,7 @@ public class ReactionWallActivity extends Activity {
         masterWallView.setUseController(false);
         masterWallView.setResizeMode(com.google.android.exoplayer2.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT);
         masterWallView.setFocusable(false);
-        if (masterExoPlayer != null) {
+        if (masterExoPlayer != null && originalMasterSurfaceView != null) {
             masterWallView.setPlayer(masterExoPlayer);
             masterWallView.setKeepScreenOn(true);
             masterTile.addView(masterWallView, new LinearLayout.LayoutParams(
@@ -239,6 +239,7 @@ public class ReactionWallActivity extends Activity {
         String requestedVideoId = getIntent().getStringExtra("reaction_wall_video_id");
         boolean isTrialMaster = masterPlayback != null && masterPlayback.containsMedia()
                 && masterPlayback.getVideo() != null && masterExoPlayer != null
+                && originalMasterSurfaceView != null
                 && requestedVideoId != null && "UqyT8IEBkvY".equals(requestedVideoId)
                 && requestedVideoId.equals(masterPlayback.getVideo().videoId);
         if (isTrialMaster) {
