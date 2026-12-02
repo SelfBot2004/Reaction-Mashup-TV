@@ -256,6 +256,14 @@ public class ReactionWallActivity extends Activity {
         int rows = (reactorCount + columns - 1) / columns;
         reactorGrid.removeAllViews();
         reactorTiles.clear();
+        for (Integer pendingNumber : new java.util.ArrayList<>(sourceResolvers.keySet())) {
+            if (pendingNumber > reactorCount) {
+                ReactionMediaSourceResolver resolver = sourceResolvers.remove(pendingNumber);
+                if (resolver != null) resolver.release();
+                ReactionDebugLog.add("Cancelled pending reaction " + pendingNumber
+                        + " because the reactor count was reduced");
+            }
+        }
         for (Integer activeNumber : new java.util.ArrayList<>(reactionSessions.keySet())) {
             if (activeNumber > reactorCount) removeReaction(activeNumber);
         }
@@ -394,10 +402,12 @@ public class ReactionWallActivity extends Activity {
             status.setText("Start an original video in SmartTube before loading reactions");
             return;
         }
-        if (!reactionSessions.containsKey(reactorNumber)
-                && reactionSessions.size() >= MAX_ACTIVE_REACTIONS) {
+        int reservedSlots = reactionSessions.size() + sourceResolvers.size();
+        if (reactionSessions.containsKey(reactorNumber)) reservedSlots--;
+        if (sourceResolvers.containsKey(reactorNumber)) reservedSlots--;
+        if (reservedSlots >= MAX_ACTIVE_REACTIONS) {
             status.setText("Device test limit: " + MAX_ACTIVE_REACTIONS
-                    + " active reactions for now • remove one before adding another");
+                    + " active or loading reactions for now • remove one before adding another");
             return;
         }
         removeReaction(reactorNumber);
@@ -414,20 +424,32 @@ public class ReactionWallActivity extends Activity {
                 }
                 ReactionPlayerSession session = new ReactionPlayerSession(
                         ReactionWallActivity.this);
-                reactionSessions.put(reactorNumber, session);
-                LinearLayout tile = reactorTiles.get(reactorNumber);
-                if (tile != null) attachSessionView(reactorNumber, tile);
-                session.prepare(source);
-                session.setMuted(true);
-                if (playbackCoordinator != null) {
-                    playbackCoordinator.addReaction(session, 0L);
-                    playbackCoordinator.synchronizeNow();
+                try {
+                    session.prepare(source);
+                    session.setMuted(true);
+                    reactionSessions.put(reactorNumber, session);
+                    LinearLayout tile = reactorTiles.get(reactorNumber);
+                    if (tile != null) attachSessionView(reactorNumber, tile);
+                    if (playbackCoordinator != null) {
+                        playbackCoordinator.addReaction(session, 0L);
+                        playbackCoordinator.synchronizeNow();
+                    }
+                    status.setText("Reaction " + reactorNumber
+                            + " loaded • muted • synchronised to original");
+                    ReactionDebugLog.add("Reaction " + reactorNumber
+                            + " source resolved and player prepared");
+                } catch (RuntimeException error) {
+                    reactionSessions.remove(reactorNumber);
+                    session.release();
+                    status.setText("Reaction " + reactorNumber + " could not start: "
+                            + (error.getMessage() == null ? error.getClass().getSimpleName()
+                            : error.getMessage()));
+                    ReactionDebugLog.add("Reaction " + reactorNumber + " player setup failed: "
+                            + error.getClass().getSimpleName() + ": " + error.getMessage());
+                } finally {
+                    resolver.release();
+                    sourceResolvers.remove(reactorNumber);
                 }
-                status.setText("Reaction " + reactorNumber
-                        + " loaded • muted • synchronised to original");
-                ReactionDebugLog.add("Reaction " + reactorNumber + " source resolved and player prepared");
-                resolver.release();
-                sourceResolvers.remove(reactorNumber);
             }
 
             @Override
