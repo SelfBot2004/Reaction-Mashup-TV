@@ -18,10 +18,10 @@ import java.util.List;
 
 /**
  * One-shot, token-protected HTTP download for a phone on the same local network.
- * The listener expires after 2 minutes and serves only the in-memory diagnostic text.
+ * The listener remains available while the wall is open (up to 12 hours) and serves only in-memory diagnostic text.
  */
 public final class DebugLogShareServer {
-    private static final long LIFETIME_MS = 120_000L;
+    private static final long LIFETIME_MS = 12L * 60L * 60L * 1000L;
     private static final int MAX_REQUEST_LINE_CHARS = 2_048;
     private static final int MAX_HEADER_LINE_CHARS = 2_048;
     private static final int MAX_HEADER_LINES = 32;
@@ -41,7 +41,7 @@ public final class DebugLogShareServer {
         String address = findLocalAddress();
         if (address == null) throw new IllegalStateException("No local Wi-Fi/LAN IPv4 address found");
         ServerSocket socket = new ServerSocket(0, 1, InetAddress.getByName(address));
-        socket.setSoTimeout((int) LIFETIME_MS);
+        socket.setSoTimeout(60_000);
         byte[] random = new byte[18];
         new SecureRandom().nextBytes(random);
         StringBuilder key = new StringBuilder();
@@ -118,7 +118,7 @@ public final class DebugLogShareServer {
                 }
             }
         } catch (Exception ignored) {
-            // The UI's two-minute expiry is intentional; no background retry is needed.
+            // The server is tied to the wall Activity and is stopped when that screen closes.
         } finally {
             stop();
         }
