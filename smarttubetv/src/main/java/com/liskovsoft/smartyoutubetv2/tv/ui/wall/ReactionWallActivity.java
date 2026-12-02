@@ -237,6 +237,10 @@ public class ReactionWallActivity extends Activity {
             });
             dialog.show();
         } catch (Exception error) {
+            if (debugLogServer != null) {
+                debugLogServer.stop();
+                debugLogServer = null;
+            }
             ReactionDebugLog.add("Could not start debug log sharing: "
                     + error.getClass().getSimpleName() + ": " + error.getMessage());
             new AlertDialog.Builder(this)
