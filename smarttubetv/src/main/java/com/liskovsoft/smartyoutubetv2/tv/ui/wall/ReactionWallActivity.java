@@ -25,6 +25,7 @@ import android.widget.TextView;
 
 import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
 import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
+import com.google.android.exoplayer2.Player;
 import com.google.android.exoplayer2.source.MediaSource;
 import com.google.android.exoplayer2.ui.PlayerView;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ExoPlayerController;
@@ -33,9 +34,12 @@ import com.google.android.exoplayer2.SimpleExoPlayer;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionMediaSourceResolver;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionPlaybackCoordinator;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionPlayerSession;
+import com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionVideoIdParser;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Dynamic Reaction Mashup wall preview.
@@ -72,9 +76,12 @@ public class ReactionWallActivity extends Activity {
     private TextView selectedAudioLabel;
     private TextView selectedMuteButton;
     private final Map<Integer, Long> reactionOffsets = new HashMap<>();
+    private final Map<Integer, String> reactionVideoIds = new HashMap<>();
     private final Map<Integer, ReactionPlayerSession> reactionSessions = new HashMap<>();
     private final Map<Integer, ReactionMediaSourceResolver> sourceResolvers = new HashMap<>();
     private final Map<Integer, LinearLayout> reactorTiles = new HashMap<>();
+    private final Map<Integer, TextView> reactorStateLabels = new HashMap<>();
+    private final Set<Integer> failedReactors = new HashSet<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -338,10 +345,12 @@ public class ReactionWallActivity extends Activity {
         countLabel.setText(reactorCount + " / " + MAX_REACTORS);
         reactorGrid.removeAllViews();
         reactorTiles.clear();
+        reactorStateLabels.clear();
 
         for (Integer pendingNumber : new java.util.ArrayList<>(sourceResolvers.keySet())) {
             if (pendingNumber > reactorCount) {
                 ReactionMediaSourceResolver resolver = sourceResolvers.remove(pendingNumber);
+                reactionVideoIds.remove(pendingNumber);
                 if (resolver != null) resolver.release();
                 ReactionDebugLog.add("Cancelled pending reaction " + pendingNumber
                         + " because the reactor count was reduced");
@@ -414,9 +423,11 @@ public class ReactionWallActivity extends Activity {
         // The weighted Spec overload is API 21+, while SmartTube still supports
         // API 17. FILL keeps each child fitted to its allocated grid cell without
         // invoking that newer overload.
+        // Use the alignment-plus-weight overload available since GridLayout
+        // was introduced; the shorter weighted overload requires API 21.
         GridLayout.LayoutParams params = new GridLayout.LayoutParams(
-                GridLayout.spec(row, rowSpan, GridLayout.FILL),
-                GridLayout.spec(column, columnSpan, GridLayout.FILL));
+                GridLayout.spec(row, rowSpan, GridLayout.FILL, 1f),
+                GridLayout.spec(column, columnSpan, GridLayout.FILL, 1f));
         params.width = 0;
         params.height = 0;
         params.setGravity(Gravity.FILL);
@@ -457,7 +468,11 @@ public class ReactionWallActivity extends Activity {
             }
         });
         reactorTiles.put(number, tile);
-        if (reactionSessions.containsKey(number)) attachSessionView(number, tile);
+        if (reactionSessions.containsKey(number)) {
+            attachSessionView(number, tile);
+        } else if (sourceResolvers.containsKey(number)) {
+            showTileMessage(number, "RESOLVING…");
+        }
         tile.setOnClickListener(v -> {
             selectedReactor = number;
             refreshSelectedAudioControls();
@@ -511,13 +526,7 @@ public class ReactionWallActivity extends Activity {
     }
 
     private String extractVideoId(String value) {
-        if (value == null) return null;
-        String input = value.trim();
-        if (input.matches("[A-Za-z0-9_-]{11}")) return input;
-        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile(
-                "(?:youtu\\.be/|(?:www\\.|m\\.|music\\.)?youtube\\.com/(?:watch\\?(?:.*&)?v=|embed/|shorts/|live/|v/))([A-Za-z0-9_-]{11})")
-                .matcher(input);
-        return matcher.find() ? matcher.group(1) : null;
+        return ReactionVideoIdParser.extract(value);
     }
 
     private void loadReaction(int reactorNumber, String videoId) {
@@ -525,6 +534,33 @@ public class ReactionWallActivity extends Activity {
             status.setText("Start an original video in SmartTube before loading reactions");
             return;
         }
+
+        PlaybackView masterPlayback = PlaybackPresenter.getCurrentPlayerView();
+        String masterVideoId = masterPlayback != null && masterPlayback.getVideo() != null
+                ? masterPlayback.getVideo().videoId : null;
+        if (videoId.equals(masterVideoId)) {
+            status.setText("The original video cannot also be loaded as a reaction");
+            return;
+        }
+
+        String existingVideoId = reactionVideoIds.get(reactorNumber);
+        ReactionPlayerSession existingSession = reactionSessions.get(reactorNumber);
+        boolean existingSessionFailed = existingSession != null
+                && (failedReactors.contains(reactorNumber)
+                || existingSession.getPlaybackState() == Player.STATE_IDLE);
+        if (videoId.equals(existingVideoId)
+                && (sourceResolvers.containsKey(reactorNumber)
+                || (existingSession != null && !existingSessionFailed))) {
+            status.setText("That video is already loaded or loading in reactor " + reactorNumber);
+            return;
+        }
+        for (Map.Entry<Integer, String> entry : reactionVideoIds.entrySet()) {
+            if (entry.getKey() != reactorNumber && videoId.equals(entry.getValue())) {
+                status.setText("That reaction is already assigned to reactor " + entry.getKey());
+                return;
+            }
+        }
+
         int reservedSlots = reactionSessions.size() + sourceResolvers.size();
         if (reactionSessions.containsKey(reactorNumber)) reservedSlots--;
         if (sourceResolvers.containsKey(reactorNumber)) reservedSlots--;
@@ -534,8 +570,20 @@ public class ReactionWallActivity extends Activity {
             return;
         }
         removeReaction(reactorNumber);
+        reactionVideoIds.put(reactorNumber, videoId);
         status.setText("Resolving reaction " + reactorNumber + "…");
-        ReactionMediaSourceResolver resolver = new ReactionMediaSourceResolver(this);
+        showTileMessage(reactorNumber, "RESOLVING…");
+        final ReactionMediaSourceResolver resolver;
+        try {
+            resolver = new ReactionMediaSourceResolver(this);
+        } catch (RuntimeException error) {
+            reactionVideoIds.remove(reactorNumber);
+            showTileMessage(reactorNumber, "LOAD FAILED • SELECT TO RETRY");
+            status.setText("Could not create the reaction resolver");
+            ReactionDebugLog.add("Reaction " + reactorNumber + " resolver creation failed: "
+                    + error.getClass().getSimpleName() + ": " + error.getMessage());
+            return;
+        }
         sourceResolvers.put(reactorNumber, resolver);
         resolver.resolve(videoId, new ReactionMediaSourceResolver.Callback() {
             @Override
@@ -545,12 +593,28 @@ public class ReactionWallActivity extends Activity {
                     resolver.release();
                     return;
                 }
-                final ReactionPlayerSession session = new ReactionPlayerSession(
-                        ReactionWallActivity.this);
+                final ReactionPlayerSession session;
+                try {
+                    session = new ReactionPlayerSession(ReactionWallActivity.this);
+                } catch (RuntimeException error) {
+                    reactionVideoIds.remove(reactorNumber);
+                    resolver.release();
+                    sourceResolvers.remove(reactorNumber);
+                    showTileMessage(reactorNumber, "PLAYER FAILED • SELECT TO RETRY");
+                    status.setText("Reaction " + reactorNumber + " player could not be created");
+                    ReactionDebugLog.add("Reaction " + reactorNumber
+                            + " player creation failed: " + error.getClass().getSimpleName()
+                            + ": " + error.getMessage());
+                    return;
+                }
                 session.setListener(new ReactionPlayerSession.Listener() {
                     @Override
                     public void onPlayerStateChanged(boolean playWhenReady, int playbackState) {
                         if (reactionSessions.get(reactorNumber) == session) {
+                            TextView stateLabel = reactorStateLabels.get(reactorNumber);
+                            if (stateLabel != null && !failedReactors.contains(reactorNumber)) {
+                                stateLabel.setText(getPlaybackStateLabel(playbackState, playWhenReady));
+                            }
                             ReactionDebugLog.add("Reaction " + reactorNumber
                                     + " player state=" + playbackState
                                     + ", playWhenReady=" + playWhenReady);
@@ -567,6 +631,9 @@ public class ReactionWallActivity extends Activity {
                             }
                             String detail = error == null || error.getMessage() == null
                                     ? "unknown playback error" : error.getMessage();
+                            failedReactors.add(reactorNumber);
+                            TextView stateLabel = reactorStateLabels.get(reactorNumber);
+                            if (stateLabel != null) stateLabel.setText("FAILED");
                             status.setText("Reaction " + reactorNumber + " playback failed");
                             ReactionDebugLog.add("Reaction " + reactorNumber
                                     + " playback error: " + detail);
@@ -591,7 +658,10 @@ public class ReactionWallActivity extends Activity {
                             + " source resolved and player prepared");
                 } catch (RuntimeException error) {
                     reactionSessions.remove(reactorNumber);
+                    reactionVideoIds.remove(reactorNumber);
+                    reactorStateLabels.remove(reactorNumber);
                     session.release();
+                    showTileMessage(reactorNumber, "PLAYER FAILED • SELECT TO RETRY");
                     status.setText("Reaction " + reactorNumber + " could not start: "
                             + (error.getMessage() == null ? error.getClass().getSimpleName()
                             : error.getMessage()));
@@ -608,6 +678,8 @@ public class ReactionWallActivity extends Activity {
                 if (sourceResolvers.get(reactorNumber) != resolver) return;
                 resolver.release();
                 sourceResolvers.remove(reactorNumber);
+                reactionVideoIds.remove(reactorNumber);
+                showTileMessage(reactorNumber, "LOAD FAILED • SELECT TO RETRY");
                 status.setText("Reaction " + reactorNumber + " failed: "
                         + (message == null ? "unknown error" : message));
                 ReactionDebugLog.add("Reaction " + reactorNumber + " resolver error: " + message
@@ -627,6 +699,14 @@ public class ReactionWallActivity extends Activity {
         heading.setEllipsize(TextUtils.TruncateAt.END);
         tile.addView(heading, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(20)));
+        TextView stateLabel = text(
+                failedReactors.contains(reactorNumber) ? "FAILED"
+                        : getPlaybackStateLabel(session.getPlaybackState(), session.isPlaying()),
+                8, Color.rgb(111, 188, 143), true);
+        stateLabel.setSingleLine(true);
+        tile.addView(stateLabel, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(16)));
+        reactorStateLabels.put(reactorNumber, stateLabel);
 
         PlayerView playerView = new PlayerView(this);
         playerView.setUseController(false);
@@ -636,6 +716,31 @@ public class ReactionWallActivity extends Activity {
         tile.addView(playerView, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         refreshSelectedAudioControls();
+    }
+
+    private String getPlaybackStateLabel(int playbackState, boolean playWhenReady) {
+        switch (playbackState) {
+            case Player.STATE_BUFFERING:
+                return "BUFFERING";
+            case Player.STATE_READY:
+                return playWhenReady ? "PLAYING" : "PAUSED";
+            case Player.STATE_ENDED:
+                return "ENDED";
+            case Player.STATE_IDLE:
+            default:
+                return "IDLE";
+        }
+    }
+
+    private void showTileMessage(int reactorNumber, String message) {
+        LinearLayout tile = reactorTiles.get(reactorNumber);
+        if (tile == null) return;
+        tile.removeAllViews();
+        reactorStateLabels.remove(reactorNumber);
+        tile.addView(text("REACTOR " + reactorNumber,
+                reactorCount > 9 ? 9 : 11, Color.rgb(236, 243, 238), true));
+        tile.addView(text(message, reactorCount > 9 ? 7 : 9,
+                Color.rgb(111, 188, 143), true));
     }
 
     private void refreshSelectedAudioControls() {
@@ -741,14 +846,9 @@ public class ReactionWallActivity extends Activity {
             else session.release();
         }
         reactionOffsets.remove(reactorNumber);
-        LinearLayout tile = reactorTiles.get(reactorNumber);
-        if (tile != null) {
-            tile.removeAllViews();
-            tile.addView(text("REACTOR " + reactorNumber, 12,
-                    Color.rgb(236, 243, 238), true));
-            tile.addView(text("ADD REACTION", 10,
-                    Color.rgb(111, 188, 143), true));
-        }
+        reactionVideoIds.remove(reactorNumber);
+        failedReactors.remove(reactorNumber);
+        showTileMessage(reactorNumber, "ADD REACTION");
         refreshSelectedAudioControls();
     }
 

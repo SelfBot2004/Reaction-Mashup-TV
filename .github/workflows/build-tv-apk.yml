@@ -46,10 +46,14 @@ jobs:
           "$SDKMANAGER" --version
           yes | "$SDKMANAGER" --licenses >/dev/null
 
-      - name: Run reaction sync unit tests
+      - name: Run reaction sync and URL parser unit tests
         run: |
           chmod +x ./gradlew
-          ./gradlew :common:testStstableDebugUnitTest --tests com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionSyncPolicyTest --stacktrace
+          ./gradlew :common:testStstableDebugUnitTest --tests com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionSyncPolicyTest --tests com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionVideoIdParserTest --stacktrace
+
+      - name: Run diagnostic server request tests
+        run: |
+          ./gradlew :smarttubetv:testStstableDebugUnitTest --tests com.liskovsoft.smartyoutubetv2.tv.ui.wall.DebugLogShareServerTest --tests com.liskovsoft.smartyoutubetv2.tv.ui.wall.ReactionDebugLogTest --stacktrace
 
       - name: Run Android TV lint
         run: |

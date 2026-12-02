@@ -35,8 +35,13 @@ public final class ReactionDebugLog {
         // can contain several semicolon-separated values, so redact the whole tail.
         String safe = value.replaceAll("(?i)(authorization|cookie)\\s*[:=].*",
                 "$1=[REDACTED]");
-        return safe.replaceAll(
-                "(?i)(token|password|api[_-]?key)\\s*[:=]\\s*[\\\"']?[^\\s&;,\\\"']+",
+        safe = safe.replaceAll(
+                "(?i)(access[_-]?token|refresh[_-]?token|token|password|api[_-]?key|client[_-]?secret)\\s*[:=]\\s*[\\\"']?[^\\s&;,\\\"']+",
                 "$1=[REDACTED]");
+        // Resolver and CDN errors may include signed media URLs. Keep parameter
+        // names for diagnostics but never export their credential/signature values.
+        return safe.replaceAll(
+                "(?i)([?&](?:sig|signature|s|po[_-]?token|pot|key|access_token|refresh_token)=)[^&\\s]+",
+                "$1[REDACTED]");
     }
 }

@@ -3,6 +3,7 @@ package com.liskovsoft.smartyoutubetv2.common.exoplayer.controller;
 import android.content.Context;
 
 import com.google.android.exoplayer2.DefaultLoadControl;
+import com.google.android.exoplayer2.C;
 import com.google.android.exoplayer2.DefaultRenderersFactory;
 import com.google.android.exoplayer2.ExoPlaybackException;
 import com.google.android.exoplayer2.ExoPlayerFactory;
@@ -27,10 +28,12 @@ import com.google.android.exoplayer2.ui.PlayerView;
  */
 public final class ReactionPlayerSession {
     private final SimpleExoPlayer player;
+    private final DefaultTrackSelector trackSelector;
     private PlayerView attachedView;
     private boolean muted = true;
     private float volume = 1.0f;
     private boolean released;
+    private float lastPlaybackSpeed = 1.0f;
     private Listener listener;
 
     public interface Listener {
@@ -57,8 +60,7 @@ public final class ReactionPlayerSession {
     public ReactionPlayerSession(Context context) {
         Context appContext = context.getApplicationContext();
         DefaultRenderersFactory renderersFactory = new DefaultRenderersFactory(appContext);
-        DefaultTrackSelector trackSelector =
-                new DefaultTrackSelector(new AdaptiveTrackSelection.Factory());
+        trackSelector = new DefaultTrackSelector(new AdaptiveTrackSelection.Factory());
         // Reactions are secondary tiles, so cap their decode cost. The original
         // SmartTube master remains at its own selected quality.
         trackSelector.setParameters(trackSelector.buildUponParameters()
@@ -81,6 +83,7 @@ public final class ReactionPlayerSession {
         player.addListener(playerEventListener);
         player.setVolume(0.0f);
         player.setPlayWhenReady(false);
+        setAudioRenderersDisabled(true);
     }
 
     /** Attach this independent stream to its own ExoPlayer PlayerView. */
@@ -118,6 +121,10 @@ public final class ReactionPlayerSession {
         return !released && player.getPlaybackState() == Player.STATE_READY;
     }
 
+    public boolean isPlaying() {
+        return !released && player.getPlayWhenReady();
+    }
+
     public void setListener(Listener listener) {
         ensureActive();
         this.listener = listener;
@@ -126,7 +133,21 @@ public final class ReactionPlayerSession {
     public void setMuted(boolean shouldMute) {
         ensureActive();
         muted = shouldMute;
+        // Muting only the volume still decodes every reaction's audio stream.
+        // Disable the audio renderer as well to preserve decoder/CPU headroom.
+        setAudioRenderersDisabled(muted);
         player.setVolume(muted ? 0.0f : volume);
+    }
+
+    private void setAudioRenderersDisabled(boolean disabled) {
+        for (int i = 0; i < player.getRendererCount(); i++) {
+            if (player.getRendererType(i) == C.TRACK_TYPE_AUDIO) {
+                trackSelector.setParameters(
+                        trackSelector.buildUponParameters()
+                                .setRendererDisabled(i, disabled)
+                                .build());
+            }
+        }
     }
 
     public boolean isMuted() {
@@ -171,23 +192,62 @@ public final class ReactionPlayerSession {
     public void syncToMaster(long masterPositionMs, long offsetMs,
                              boolean masterPlaying, float masterSpeed) {
         ensureActive();
-        if (masterPositionMs < 0L || player.getPlaybackState() != Player.STATE_READY) {
+        if (masterPositionMs < 0L) {
             if (player.getPlayWhenReady()) player.setPlayWhenReady(false);
             return;
         }
 
         long targetPositionMs = ReactionSyncPolicy.targetPositionMs(masterPositionMs, offsetMs);
+        int playbackState = player.getPlaybackState();
+        long durationMs = player.getDuration();
+
+        // A shorter reaction must park at its end instead of issuing the same
+        // impossible seek every sync tick. If the master later seeks backwards,
+        // restart the ended VOD reaction at the corresponding source position.
+        if (ReactionSyncPolicy.isAtOrBeyondDuration(targetPositionMs, durationMs)) {
+            if (playbackState != Player.STATE_ENDED && durationMs > 0L) {
+                player.seekTo(durationMs);
+            }
+            if (player.getPlayWhenReady()) {
+                player.setPlayWhenReady(false);
+            }
+            return;
+        }
+
+        if (playbackState == Player.STATE_ENDED) {
+            // Only finite-duration sources can be safely restarted after ending.
+            if (durationMs > 0L) {
+                player.seekTo(targetPositionMs);
+                setPlaybackSpeedIfChanged(masterSpeed);
+                if (player.getPlayWhenReady() != masterPlaying) {
+                    player.setPlayWhenReady(masterPlaying);
+                }
+            }
+            return;
+        }
+
+        if (playbackState != Player.STATE_READY) {
+            if (playbackState == Player.STATE_BUFFERING) {
+                if (player.getPlayWhenReady() != masterPlaying) {
+                    player.setPlayWhenReady(masterPlaying);
+                }
+            } else if (player.getPlayWhenReady()) {
+                player.setPlayWhenReady(false);
+            }
+            return;
+        }
+
         long currentPositionMs = player.getCurrentPosition();
         long driftMs = targetPositionMs - currentPositionMs;
-        float correctedSpeed = ReactionSyncPolicy.correctedSpeed(0L, masterSpeed);
 
         if (ReactionSyncPolicy.shouldSeek(driftMs)) {
             // Avoid repeated seeks for small timing differences; seek only when
             // the two timelines are visibly out of step.
             player.seekTo(targetPositionMs);
-            setPlaybackSpeedIfChanged(correctedSpeed);
+            setPlaybackSpeedIfChanged(ReactionSyncPolicy.correctedSpeed(0L, masterSpeed));
         } else {
-            setPlaybackSpeedIfChanged(ReactionSyncPolicy.correctedSpeed(driftMs, masterSpeed));
+            setPlaybackSpeedIfChanged(
+                    ReactionSyncPolicy.correctedSpeed(driftMs, masterSpeed, lastPlaybackSpeed));
         }
 
         if (player.getPlayWhenReady() != masterPlaying) {
@@ -199,6 +259,7 @@ public final class ReactionPlayerSession {
         if (Float.isNaN(speed) || Float.isInfinite(speed) || speed <= 0.0f) {
             speed = 1.0f;
         }
+        lastPlaybackSpeed = speed;
         float current = player.getPlaybackParameters().speed;
         if (Float.isNaN(current) || Math.abs(current - speed) > 0.005f) {
             player.setPlaybackParameters(new PlaybackParameters(speed, 1.0f));
