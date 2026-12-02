@@ -12,6 +12,10 @@ on:
       - '**.xml'
       - '.github/workflows/build-tv-apk.yml'
 
+concurrency:
+  group: reaction-mashup-tv-apk-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
