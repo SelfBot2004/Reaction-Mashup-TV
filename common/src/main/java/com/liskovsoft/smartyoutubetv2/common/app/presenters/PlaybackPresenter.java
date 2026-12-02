@@ -210,6 +210,11 @@ public class PlaybackPresenter extends BasePresenter<PlaybackView> implements Pl
         return mPlayer.get(); // return view even if the one is destroyed
     }
 
+    /** Return the current playback view without changing the presenter's Activity context. */
+    public static PlaybackView getCurrentPlayerView() {
+        return sInstance != null ? sInstance.getPlayer() : null;
+    }
+
     public Activity getActivity() {
         return getContext() instanceof Activity ? (Activity) getContext() : null;
     }
