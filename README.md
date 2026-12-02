@@ -27,21 +27,9 @@ The project is based on [SmartTube](https://github.com/yuliskov/SmartTube), reta
 
 The intended experience puts the original video at the centre, with individually framed reaction feeds around it. The original video's soundtrack remains primary; each reactor is intended to have independent mute and volume controls.
 
-### Visual identity
+### Reaction wall layout
 
-The interface uses a charcoal-and-green palette designed for television viewing:
-
-| Token | Colour | Use |
-|---|---|---|
-| Charcoal | `#111613` | Main background |
-| Dark surface | `#1C2420` | Panels and cards |
-| Raised surface | `#26332B` | Elevated controls |
-| Electric green | `#39D98A` | Focus and primary accent |
-| Deep green | `#1D6B48` | Secondary accent |
-| Soft white | `#F4F7F5` | Primary text |
-| Muted sage | `#AAB8AF` | Secondary text |
-
-Each reaction feed is designed as its own rounded tile, with visible charcoal spacing between neighbouring feeds and a clearer accent outline for the focused tile.
+Each reaction feed is designed as its own rounded tile, with visible spacing between neighbouring feeds and a clearer outline for the focused tile.
 
 ## Project status
 
