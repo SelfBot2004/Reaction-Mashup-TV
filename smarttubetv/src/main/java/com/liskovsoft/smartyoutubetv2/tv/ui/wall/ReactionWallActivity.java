@@ -487,6 +487,7 @@ public class ReactionWallActivity extends Activity {
                 return true;
             }
             session.setMuted(!session.isMuted());
+            applyReactionMix();
             refreshSelectedAudioControls();
             status.setText("Reactor " + number + " audio "
                     + (session.isMuted() ? "muted" : "enabled"));
