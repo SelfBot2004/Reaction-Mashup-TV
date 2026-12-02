@@ -1,0 +1,36 @@
+package com.liskovsoft.smartyoutubetv2.common.exoplayer.controller;
+
+import org.junit.Test;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+public class ReactionSyncPolicyTest {
+    @Test
+    public void appliesPositiveAndNegativeOffsets() {
+        assertEquals(15_000L, ReactionSyncPolicy.targetPositionMs(10_000L, 5_000L));
+        assertEquals(5_000L, ReactionSyncPolicy.targetPositionMs(10_000L, -5_000L));
+        assertEquals(0L, ReactionSyncPolicy.targetPositionMs(1_000L, -5_000L));
+    }
+
+    @Test
+    public void invalidMasterPositionRemainsInvalid() {
+        assertEquals(-1L, ReactionSyncPolicy.targetPositionMs(-1L, 2_000L));
+    }
+
+    @Test
+    public void seeksOnlyForLargeDrift() {
+        assertFalse(ReactionSyncPolicy.shouldSeek(2_500L));
+        assertFalse(ReactionSyncPolicy.shouldSeek(-2_500L));
+        assertTrue(ReactionSyncPolicy.shouldSeek(2_501L));
+        assertTrue(ReactionSyncPolicy.shouldSeek(-2_501L));
+    }
+
+    @Test
+    public void appliesSmallSpeedCorrectionAndRejectsInvalidMasterSpeed() {
+        assertEquals(1.02f, ReactionSyncPolicy.correctedSpeed(1_000L, 1.0f), 0.0001f);
+        assertEquals(0.98f, ReactionSyncPolicy.correctedSpeed(-1_000L, 1.0f), 0.0001f);
+        assertEquals(1.0f, ReactionSyncPolicy.correctedSpeed(0L, Float.NaN), 0.0001f);
+    }
+}
