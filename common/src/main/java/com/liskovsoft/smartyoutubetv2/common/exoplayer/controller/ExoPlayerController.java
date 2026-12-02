@@ -26,6 +26,7 @@ import com.liskovsoft.smartyoutubetv2.common.app.models.playback.ui.LiveStatePro
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.ExoMediaSourceFactory;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.errors.TrackErrorFixer;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.other.VolumeBooster;
+import com.liskovsoft.smartyoutubetv2.common.exoplayer.other.PlaybackAudioEffects;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.ExoFormatItem;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.FormatItem;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.selector.TrackInfoFormatter2;
@@ -53,6 +54,7 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
     private SimpleExoPlayer mPlayer;
     private PlayerView mPlayerView;
     private VolumeBooster mVolumeBooster;
+    private PlaybackAudioEffects mPlaybackAudioEffects;
     private boolean mIsEnded;
     private Runnable mOnVideoLoaded;
 
