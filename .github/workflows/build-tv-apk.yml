@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-tv-apk:
@@ -63,10 +63,30 @@ jobs:
         run: |
           ./gradlew :smarttubetv:assembleStstableDebug --stacktrace
 
+      - name: Prepare stable Downloader filename
+        run: |
+          APK_COUNT="$(find smarttubetv/build/outputs/apk/ststable/debug -maxdepth 1 -name '*.apk' | wc -l)"
+          test "$APK_COUNT" -eq 1
+          cp smarttubetv/build/outputs/apk/ststable/debug/*.apk ReactionWall-AndroidTV.apk
+
       - name: Publish APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: Reaction-Mashup-TV-Android-TV-APK
-          path: smarttubetv/build/outputs/apk/ststable/debug/*.apk
+          path: |
+            ReactionWall-AndroidTV.apk
+            smarttubetv/build/outputs/apk/ststable/debug/*.apk
           if-no-files-found: error
           retention-days: 30
+
+      - name: Publish direct APK link for Downloader
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Latest Reaction Wall Android TV APK
+          body: Automated Android TV test build. Download ReactionWall-AndroidTV.apk.
+          files: ReactionWall-AndroidTV.apk
+          overwrite_files: true
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
