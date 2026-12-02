@@ -42,6 +42,17 @@ public class ReactionSyncPolicyTest {
     }
 
     @Test
+    public void usesSeparateActivationAndReleaseThresholdsToAvoidOscillation() {
+        assertEquals(1.02f, ReactionSyncPolicy.correctedSpeed(301L, 1.0f, 1.0f), 0.0001f);
+        assertEquals(1.02f, ReactionSyncPolicy.correctedSpeed(200L, 1.0f, 1.02f), 0.0001f);
+        assertEquals(1.0f, ReactionSyncPolicy.correctedSpeed(150L, 1.0f, 1.02f), 0.0001f);
+
+        assertEquals(0.98f, ReactionSyncPolicy.correctedSpeed(-301L, 1.0f, 1.0f), 0.0001f);
+        assertEquals(0.98f, ReactionSyncPolicy.correctedSpeed(-200L, 1.0f, 0.98f), 0.0001f);
+        assertEquals(1.0f, ReactionSyncPolicy.correctedSpeed(-150L, 1.0f, 0.98f), 0.0001f);
+    }
+
+    @Test
     public void clampsOffsetsWhenTheTimelineWouldOverflow() {
         assertEquals(Long.MAX_VALUE,
                 ReactionSyncPolicy.targetPositionMs(Long.MAX_VALUE - 1_000L, 5_000L));

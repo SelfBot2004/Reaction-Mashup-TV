@@ -31,6 +31,7 @@ public final class ReactionPlayerSession {
     private boolean muted = true;
     private float volume = 1.0f;
     private boolean released;
+    private float lastPlaybackSpeed = 1.0f;
     private Listener listener;
 
     public interface Listener {
@@ -229,7 +230,8 @@ public final class ReactionPlayerSession {
             player.seekTo(targetPositionMs);
             setPlaybackSpeedIfChanged(ReactionSyncPolicy.correctedSpeed(0L, masterSpeed));
         } else {
-            setPlaybackSpeedIfChanged(ReactionSyncPolicy.correctedSpeed(driftMs, masterSpeed));
+            setPlaybackSpeedIfChanged(
+                    ReactionSyncPolicy.correctedSpeed(driftMs, masterSpeed, lastPlaybackSpeed));
         }
 
         if (player.getPlayWhenReady() != masterPlaying) {
@@ -241,6 +243,7 @@ public final class ReactionPlayerSession {
         if (Float.isNaN(speed) || Float.isInfinite(speed) || speed <= 0.0f) {
             speed = 1.0f;
         }
+        lastPlaybackSpeed = speed;
         float current = player.getPlaybackParameters().speed;
         if (Float.isNaN(current) || Math.abs(current - speed) > 0.005f) {
             player.setPlaybackParameters(new PlaybackParameters(speed, 1.0f));
