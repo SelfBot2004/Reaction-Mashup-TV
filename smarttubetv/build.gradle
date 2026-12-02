@@ -189,6 +189,8 @@ dependencies {
     implementation 'androidx.recommendation:recommendation:' + leanbackXVersion
     implementation 'androidx.annotation:annotation:' + annotationXVersion
     implementation 'androidx.recyclerview:recyclerview:' + recyclerviewXVersion // exoplayer 2.12.1 fix
+    // Backported GridLayout supports weighted cells on the app's API 17 minimum.
+    implementation 'androidx.gridlayout:gridlayout:1.0.0'
     implementation 'androidx.media:media:' + mediaXVersion // exoplayer fix
     implementation 'androidx.constraintlayout:constraintlayout:' + constraintLayoutXVersion
 

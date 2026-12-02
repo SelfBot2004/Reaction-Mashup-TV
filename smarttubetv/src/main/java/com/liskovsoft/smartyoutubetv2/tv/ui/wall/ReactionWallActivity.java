@@ -5,7 +5,7 @@ import android.app.AlertDialog;
 import android.graphics.Color;
 import android.graphics.Bitmap;
 import android.widget.ImageView;
-import android.widget.GridLayout;
+import androidx.gridlayout.widget.GridLayout;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.qrcode.QRCodeWriter;
