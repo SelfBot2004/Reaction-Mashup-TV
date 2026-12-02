@@ -755,11 +755,16 @@ public class ReactionWallActivity extends Activity {
         reactionSessions.clear();
         if (masterWallView != null) masterWallView.setPlayer(null);
         if (masterExoPlayer != null && originalMasterSurfaceView != null) {
-            PlaybackPresenter.instance(originalMasterSurfaceView.getContext());
-            if (originalMasterSurfaceView instanceof SurfaceView) {
-                masterExoPlayer.setVideoSurfaceView((SurfaceView) originalMasterSurfaceView);
-            } else if (originalMasterSurfaceView instanceof TextureView) {
-                masterExoPlayer.setVideoTextureView((TextureView) originalMasterSurfaceView);
+            try {
+                PlaybackPresenter.instance(originalMasterSurfaceView.getContext());
+                if (originalMasterSurfaceView instanceof SurfaceView) {
+                    masterExoPlayer.setVideoSurfaceView((SurfaceView) originalMasterSurfaceView);
+                } else if (originalMasterSurfaceView instanceof TextureView) {
+                    masterExoPlayer.setVideoTextureView((TextureView) originalMasterSurfaceView);
+                }
+            } catch (RuntimeException error) {
+                ReactionDebugLog.add("Could not restore original master surface: "
+                        + error.getClass().getSimpleName() + ": " + error.getMessage());
             }
         }
         super.onDestroy();
