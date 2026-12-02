@@ -297,6 +297,10 @@ public class ReactionWallActivity extends Activity {
     }
 
     private void loadReaction(int reactorNumber, String videoId) {
+        if (playbackCoordinator == null) {
+            status.setText("Start an original video in SmartTube before loading reactions");
+            return;
+        }
         if (!reactionSessions.containsKey(reactorNumber)
                 && reactionSessions.size() >= MAX_ACTIVE_REACTIONS) {
             status.setText("Device test limit: " + MAX_ACTIVE_REACTIONS
