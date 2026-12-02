@@ -45,11 +45,17 @@ public class ReactionWallActivity extends Activity {
     // staged concurrency tests establish a safe higher limit.
     private static final int MAX_ACTIVE_REACTIONS = 2;
 
+    // TEMPORARY TEST PRESET: remove after the first two-reactor device trial.
+    private static final String[] TRIAL_REACTION_IDS = {
+            "-8wUakAFIcw", // Ovela - 24K Magic reaction
+            "3yA_1H9XLrU"  // Zach Campbell - 24K Magic reaction
+    };
+
     private LinearLayout root;
     private TextView countLabel;
     private TextView status;
     private LinearLayout reactorGrid;
-    private int reactorCount = 4;
+    private int reactorCount = 2;
     private int selectedReactor = 1;
     private ReactionPlaybackCoordinator playbackCoordinator;
     private DebugLogShareServer debugLogServer;
@@ -166,7 +172,10 @@ public class ReactionWallActivity extends Activity {
         PlaybackView masterPlayer = PlaybackPresenter.getCurrentPlayerView();
         if (masterPlayer != null && masterPlayer.containsMedia()) {
             playbackCoordinator = new ReactionPlaybackCoordinator(masterPlayer);
-            status.setText("MASTER TIMELINE CONNECTED • reactions start muted");
+            status.setText("MASTER TIMELINE CONNECTED • loading temporary 24K Magic test reactions");
+            ReactionDebugLog.add("Temporary 24K Magic two-reactor trial started");
+            loadReaction(1, TRIAL_REACTION_IDS[0]);
+            loadReaction(2, TRIAL_REACTION_IDS[1]);
         }
     }
 
