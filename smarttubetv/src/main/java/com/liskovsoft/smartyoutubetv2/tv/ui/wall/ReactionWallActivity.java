@@ -124,7 +124,6 @@ public class ReactionWallActivity extends Activity {
         masterTile.setClickable(true);
         masterTile.setPadding(dp(4), dp(4), dp(4), dp(4));
         masterTile.setBackground(background(Color.rgb(28, 49, 37), ACCENT, 10));
-        mainSource.setPadding(dp(4), dp(4), dp(4), dp(4));
         masterWallView = new PlayerView(this);
         masterWallView.setUseController(false);
         masterWallView.setResizeMode(com.google.android.exoplayer2.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT);
