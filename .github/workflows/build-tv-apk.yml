@@ -53,7 +53,7 @@ jobs:
 
       - name: Run Android TV lint
         run: |
-          ./gradlew :smarttubetv:lintStstableDebug --stacktrace
+          ./gradlew :smarttubetv:lintStstableRelease --stacktrace
 
       - name: Build Android TV APK
         run: |

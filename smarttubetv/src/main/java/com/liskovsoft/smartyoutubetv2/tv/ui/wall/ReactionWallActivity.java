@@ -62,6 +62,8 @@ public class ReactionWallActivity extends Activity {
     private ReactionPlaybackCoordinator playbackCoordinator;
     private DebugLogShareServer debugLogServer;
     private ExoPlayerController masterController;
+    private PlaybackFragment masterPlaybackFragment;
+    private PlaybackView masterPlaybackView;
     private SimpleExoPlayer masterExoPlayer;
     private View originalMasterSurfaceView;
     private PlayerView masterWallView;
@@ -95,11 +97,13 @@ public class ReactionWallActivity extends Activity {
         PlaybackPresenter.instance(this);
         PlaybackView currentPlayback = PlaybackPresenter.getCurrentPlayerView();
         if (currentPlayback instanceof PlaybackFragment) {
-            masterController = ((PlaybackFragment) currentPlayback).getExoPlayerController();
+            masterPlaybackFragment = (PlaybackFragment) currentPlayback;
+            masterPlaybackView = currentPlayback;
+            masterController = masterPlaybackFragment.getExoPlayerController();
         }
         masterExoPlayer = masterController != null ? masterController.getPlayer() : null;
-        if (currentPlayback instanceof PlaybackFragment) {
-            originalMasterSurfaceView = ((PlaybackFragment) currentPlayback).getSurfaceView();
+        if (masterPlaybackFragment != null) {
+            originalMasterSurfaceView = masterPlaybackFragment.getSurfaceView();
         }
         // PlaybackFragment normally releases its ExoPlayer when its Activity is
         // stopped. The wall temporarily owns the video surface, so hold the
@@ -107,7 +111,7 @@ public class ReactionWallActivity extends Activity {
         if (masterController != null && masterExoPlayer != null) {
             try {
                 if (masterController.containsMedia()) {
-                    masterController.blockEngine(true);
+                    masterPlaybackFragment.blockEngine(true);
                     masterEngineBlocked = true;
                     ReactionDebugLog.add("Held master playback engine for Reaction Wall");
                 }
@@ -250,10 +254,11 @@ public class ReactionWallActivity extends Activity {
                 && masterPlayback.containsMedia()
                 && masterPlayback.getVideo() != null
                 && masterController != null
+                && masterPlaybackView != null
                 && masterExoPlayer != null
                 && originalMasterSurfaceView != null;
         if (masterAvailable) {
-            playbackCoordinator = new ReactionPlaybackCoordinator(masterController);
+            playbackCoordinator = new ReactionPlaybackCoordinator(masterPlaybackView);
             status.setText("MASTER TIMELINE CONNECTED • add up to two reactions");
             ReactionDebugLog.add("Master timeline connected: "
                     + masterPlayback.getVideo().videoId);
@@ -811,7 +816,7 @@ public class ReactionWallActivity extends Activity {
         }
         if (masterController != null && masterEngineBlocked) {
             try {
-                masterController.blockEngine(false);
+                masterPlaybackFragment.blockEngine(false);
                 masterEngineBlocked = false;
                 ReactionDebugLog.add("Released master playback engine hold");
             } catch (RuntimeException error) {
