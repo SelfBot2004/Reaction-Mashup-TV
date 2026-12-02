@@ -363,14 +363,15 @@ public class ReactionWallActivity extends Activity {
             };
         } else {
             gridSize = 5;
-            masterRow = 2;
-            masterColumn = 2;
-            masterSpan = 1;
+            masterRow = 1;
+            masterColumn = 1;
+            masterSpan = 3;
+            // Sixteen reactors form an outer ring around the large central master.
             positions = new int[][] {
-                    {0, 0}, {0, 1}, {0, 2}, {0, 3},
-                    {0, 4}, {1, 0}, {1, 1}, {1, 2},
-                    {1, 3}, {1, 4}, {2, 0}, {2, 1},
-                    {2, 3}, {2, 4}, {3, 0}, {3, 1}
+                    {0, 0}, {0, 1}, {0, 2}, {0, 3}, {0, 4},
+                    {1, 0}, {1, 4}, {2, 0}, {2, 4},
+                    {3, 0}, {3, 4},
+                    {4, 0}, {4, 1}, {4, 2}, {4, 3}, {4, 4}
             };
         }
 
