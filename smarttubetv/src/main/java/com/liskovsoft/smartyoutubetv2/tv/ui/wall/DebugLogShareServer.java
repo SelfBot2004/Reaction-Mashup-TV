@@ -33,7 +33,7 @@ public final class DebugLogShareServer {
     public static DebugLogShareServer start() throws Exception {
         String address = findLocalAddress();
         if (address == null) throw new IllegalStateException("No local Wi-Fi/LAN IPv4 address found");
-        ServerSocket socket = new ServerSocket(0, 1);
+        ServerSocket socket = new ServerSocket(0, 1, InetAddress.getByName(address));
         socket.setSoTimeout((int) LIFETIME_MS);
         byte[] random = new byte[18];
         new SecureRandom().nextBytes(random);
