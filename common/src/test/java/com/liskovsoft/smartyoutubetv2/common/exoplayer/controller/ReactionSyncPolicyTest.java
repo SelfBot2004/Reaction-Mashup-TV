@@ -32,5 +32,19 @@ public class ReactionSyncPolicyTest {
         assertEquals(1.02f, ReactionSyncPolicy.correctedSpeed(1_000L, 1.0f), 0.0001f);
         assertEquals(0.98f, ReactionSyncPolicy.correctedSpeed(-1_000L, 1.0f), 0.0001f);
         assertEquals(1.0f, ReactionSyncPolicy.correctedSpeed(0L, Float.NaN), 0.0001f);
+        assertEquals(1.0f, ReactionSyncPolicy.correctedSpeed(0L, Float.POSITIVE_INFINITY), 0.0001f);
+        assertEquals(1.0f, ReactionSyncPolicy.correctedSpeed(0L, -2.0f), 0.0001f);
+    }
+
+    @Test
+    public void capsExtremeMasterPlaybackSpeedsBeforeCorrection() {
+        assertEquals(4.0f, ReactionSyncPolicy.correctedSpeed(1_000L, Float.MAX_VALUE), 0.0001f);
+    }
+
+    @Test
+    public void clampsOffsetsWhenTheTimelineWouldOverflow() {
+        assertEquals(Long.MAX_VALUE,
+                ReactionSyncPolicy.targetPositionMs(Long.MAX_VALUE - 1_000L, 5_000L));
+        assertEquals(0L, ReactionSyncPolicy.targetPositionMs(500L, -1_000L));
     }
 }

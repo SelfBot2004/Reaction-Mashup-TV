@@ -2,11 +2,15 @@ package com.liskovsoft.smartyoutubetv2.common.exoplayer.controller;
 
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerEngine;
 
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Coordinates independent reaction players against SmartTube's existing
@@ -22,8 +26,10 @@ public final class ReactionPlaybackCoordinator {
     private final PlayerEngine masterController;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Map<ReactionPlayerSession, Long> reactions = new LinkedHashMap<>();
+    private final Set<ReactionPlayerSession> sessionsWithSyncErrors = new HashSet<>();
     private boolean running;
     private boolean released;
+    private boolean masterReadFailureLogged;
 
     private final Runnable syncTask = new Runnable() {
         @Override
@@ -61,6 +67,7 @@ public final class ReactionPlaybackCoordinator {
             return;
         }
         if (reactions.remove(session) != null) {
+            sessionsWithSyncErrors.remove(session);
             session.release();
         }
     }
@@ -91,8 +98,15 @@ public final class ReactionPlaybackCoordinator {
         if (released) {
             return;
         }
-        for (ReactionPlayerSession session : reactions.keySet()) {
-            session.pause();
+        for (ReactionPlayerSession session : new ArrayList<>(reactions.keySet())) {
+            try {
+                session.pause();
+            } catch (RuntimeException error) {
+                if (sessionsWithSyncErrors.add(session)) {
+                    Log.e("ReactionPlaybackCoordinator",
+                            "Unable to pause a reaction session", error);
+                }
+            }
         }
     }
 
@@ -101,19 +115,53 @@ public final class ReactionPlaybackCoordinator {
         if (released) {
             return;
         }
-        long masterPositionMs = masterController.getPositionMs();
-        boolean masterPlaying = masterController.isPlaying();
-        float masterSpeed = masterController.getSpeed();
-        if (masterSpeed <= 0.0f) {
-            masterSpeed = 1.0f;
+
+        final long masterPositionMs;
+        final boolean masterPlaying;
+        final float masterSpeed;
+        try {
+            if (!masterController.containsMedia()) {
+                pause();
+                return;
+            }
+            masterPositionMs = masterController.getPositionMs();
+            masterPlaying = masterController.isPlaying();
+            masterSpeed = masterController.getSpeed();
+            masterReadFailureLogged = false;
+        } catch (RuntimeException error) {
+            pause();
+            if (!masterReadFailureLogged) {
+                Log.e("ReactionPlaybackCoordinator",
+                        "Unable to read the master playback clock; reactions paused", error);
+                masterReadFailureLogged = true;
+            }
+            return;
         }
 
-        for (Map.Entry<ReactionPlayerSession, Long> entry : reactions.entrySet()) {
-            entry.getKey().syncToMaster(
-                    masterPositionMs,
-                    entry.getValue(),
-                    masterPlaying,
-                    masterSpeed);
+        // Work from a snapshot so teardown or listener callbacks cannot invalidate
+        // the iterator while the remaining reactors are being synchronised.
+        for (Map.Entry<ReactionPlayerSession, Long> entry
+                : new ArrayList<>(reactions.entrySet())) {
+            ReactionPlayerSession session = entry.getKey();
+            try {
+                session.syncToMaster(
+                        masterPositionMs,
+                        entry.getValue(),
+                        masterPlaying,
+                        masterSpeed);
+                sessionsWithSyncErrors.remove(session);
+            } catch (RuntimeException error) {
+                try {
+                    session.pause();
+                } catch (RuntimeException ignored) {
+                    // Keep isolating the failed session from the other players.
+                }
+                if (sessionsWithSyncErrors.add(session)) {
+                    Log.e("ReactionPlaybackCoordinator",
+                            "A reaction failed during synchronisation; other sessions continue",
+                            error);
+                }
+            }
         }
     }
 
@@ -125,10 +173,15 @@ public final class ReactionPlaybackCoordinator {
         released = true;
         running = false;
         handler.removeCallbacks(syncTask);
-        for (ReactionPlayerSession session : reactions.keySet()) {
-            session.release();
+        for (ReactionPlayerSession session : new ArrayList<>(reactions.keySet())) {
+            try {
+                session.release();
+            } catch (RuntimeException error) {
+                Log.e("ReactionPlaybackCoordinator", "Unable to release reaction session", error);
+            }
         }
         reactions.clear();
+        sessionsWithSyncErrors.clear();
     }
 
     private void ensureActive() {

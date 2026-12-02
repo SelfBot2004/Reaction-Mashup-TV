@@ -12,6 +12,8 @@ import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
 
 import io.reactivex.disposables.Disposable;
 
+import java.util.concurrent.TimeUnit;
+
 /**
  * Resolves a YouTube video ID into a MediaSource suitable for an independent
  * reaction player. Uses the same media-service format information and source
@@ -45,22 +47,34 @@ public final class ReactionMediaSourceResolver {
      */
     public void resolve(String videoId, Callback callback) {
         ensureActive();
-        if (videoId == null || videoId.trim().isEmpty()) {
-            postError(callback, "A YouTube video ID is required", null);
-            return;
-        }
         if (callback == null) {
             throw new IllegalArgumentException("Callback must not be null");
         }
 
         cancelRequest();
         final int generation = ++requestGeneration;
+        if (videoId == null || videoId.trim().isEmpty()) {
+            postError(callback, "A YouTube video ID is required", null, generation);
+            return;
+        }
 
-        ServiceManager service = YouTubeServiceManager.instance();
-        activeRequest = service.getMediaItemService()
-                .getFormatInfoObserve(videoId.trim())
-                .subscribe(formatInfo -> handleFormatInfo(formatInfo, callback, generation),
-                        error -> postError(callback, "Unable to resolve reaction video", error, generation));
+        try {
+            ServiceManager service = YouTubeServiceManager.instance();
+            if (service == null || service.getMediaItemService() == null) {
+                postError(callback, "YouTube media service is unavailable", null, generation);
+                return;
+            }
+            activeRequest = service.getMediaItemService()
+                    .getFormatInfoObserve(videoId.trim())
+                    // Never leave a tile in a permanent loading state.
+                    .timeout(20, TimeUnit.SECONDS)
+                    .subscribe(
+                            formatInfo -> handleFormatInfo(formatInfo, callback, generation),
+                            error -> postError(callback,
+                                    "Unable to resolve reaction video", error, generation));
+        } catch (RuntimeException error) {
+            postError(callback, "Could not start reaction video lookup", error, generation);
+        }
     }
 
     private void handleFormatInfo(MediaItemFormatInfo formatInfo, Callback callback, int generation) {
@@ -72,7 +86,9 @@ public final class ReactionMediaSourceResolver {
             return;
         }
         if (formatInfo.isUnplayable()) {
-            postError(callback, formatInfo.getPlayabilityReason(), null, generation);
+            String reason = formatInfo.getPlayabilityReason();
+            postError(callback, reason == null || reason.trim().isEmpty()
+                    ? "This reaction video is unavailable" : reason, null, generation);
             return;
         }
 
@@ -87,7 +103,7 @@ public final class ReactionMediaSourceResolver {
                     callback.onResolved(source);
                 }
             });
-        } catch (Throwable error) {
+        } catch (RuntimeException error) {
             postError(callback, "Could not create the reaction media source", error, generation);
         }
     }
@@ -105,6 +121,10 @@ public final class ReactionMediaSourceResolver {
             return mediaSourceFactory.fromDashManifestUrl(info.getDashManifestUrl());
         }
         if (info.isLive() && info.containsHlsUrl()) {
+            return mediaSourceFactory.fromHlsPlaylist(info.getHlsManifestUrl());
+        }
+        // Some VOD responses expose HLS without DASH or progressive formats.
+        if (info.containsHlsUrl()) {
             return mediaSourceFactory.fromHlsPlaylist(info.getHlsManifestUrl());
         }
         if (info.containsUrlFormats()) {

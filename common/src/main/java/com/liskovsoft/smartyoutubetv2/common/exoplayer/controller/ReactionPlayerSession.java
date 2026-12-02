@@ -4,6 +4,7 @@ import android.content.Context;
 
 import com.google.android.exoplayer2.DefaultLoadControl;
 import com.google.android.exoplayer2.DefaultRenderersFactory;
+import com.google.android.exoplayer2.ExoPlaybackException;
 import com.google.android.exoplayer2.ExoPlayerFactory;
 import com.google.android.exoplayer2.PlaybackParameters;
 import com.google.android.exoplayer2.Player;
@@ -30,6 +31,28 @@ public final class ReactionPlayerSession {
     private boolean muted = true;
     private float volume = 1.0f;
     private boolean released;
+    private Listener listener;
+
+    public interface Listener {
+        void onPlayerStateChanged(boolean playWhenReady, int playbackState);
+        void onPlayerError(ExoPlaybackException error);
+    }
+
+    private final Player.EventListener playerEventListener = new Player.EventListener() {
+        @Override
+        public void onPlayerStateChanged(boolean playWhenReady, int playbackState) {
+            if (listener != null) {
+                listener.onPlayerStateChanged(playWhenReady, playbackState);
+            }
+        }
+
+        @Override
+        public void onPlayerError(ExoPlaybackException error) {
+            if (listener != null) {
+                listener.onPlayerError(error);
+            }
+        }
+    };
 
     public ReactionPlayerSession(Context context) {
         Context appContext = context.getApplicationContext();
@@ -55,6 +78,7 @@ public final class ReactionPlayerSession {
                 trackSelector,
                 loadControl);
 
+        player.addListener(playerEventListener);
         player.setVolume(0.0f);
         player.setPlayWhenReady(false);
     }
@@ -94,6 +118,11 @@ public final class ReactionPlayerSession {
         return !released && player.getPlaybackState() == Player.STATE_READY;
     }
 
+    public void setListener(Listener listener) {
+        ensureActive();
+        this.listener = listener;
+    }
+
     public void setMuted(boolean shouldMute) {
         ensureActive();
         muted = shouldMute;
@@ -112,6 +141,11 @@ public final class ReactionPlayerSession {
     /** Set commentary gain from 0.0 (silent) to 1.0 (normal player volume). */
     public void setVolume(float value) {
         ensureActive();
+        if (Float.isNaN(value)) {
+            value = 0.0f;
+        } else if (Float.isInfinite(value)) {
+            value = value > 0.0f ? 1.0f : 0.0f;
+        }
         volume = Math.max(0.0f, Math.min(1.0f, value));
         if (!muted) {
             player.setVolume(volume);
@@ -162,8 +196,11 @@ public final class ReactionPlayerSession {
     }
 
     private void setPlaybackSpeedIfChanged(float speed) {
+        if (Float.isNaN(speed) || Float.isInfinite(speed) || speed <= 0.0f) {
+            speed = 1.0f;
+        }
         float current = player.getPlaybackParameters().speed;
-        if (Math.abs(current - speed) > 0.005f) {
+        if (Float.isNaN(current) || Math.abs(current - speed) > 0.005f) {
             player.setPlaybackParameters(new PlaybackParameters(speed, 1.0f));
         }
     }
@@ -184,6 +221,8 @@ public final class ReactionPlayerSession {
             attachedView.setPlayer(null);
             attachedView = null;
         }
+        player.removeListener(playerEventListener);
+        listener = null;
         player.release();
     }
 

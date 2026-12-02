@@ -52,18 +52,12 @@ public class ReactionWallActivity extends Activity {
     // staged concurrency tests establish a safe higher limit.
     private static final int MAX_ACTIVE_REACTIONS = 2;
 
-    // TEMPORARY TEST PRESET: remove after the first two-reactor device trial.
-    private static final String[] TRIAL_REACTION_IDS = {
-             "gql_6KSyF-8", // MilaAndLinasWay - two-woman 24K Magic reaction
-            "Nl_P6V4nh8A"  // SHAY - 24K Magic reaction
-    };
-
     private LinearLayout root;
     private TextView countLabel;
     private TextView status;
     private GridLayout reactorGrid;
     private LinearLayout masterTile;
-    private int reactorCount = 2;
+    private int reactorCount = 4;
     private int selectedReactor = 1;
     private ReactionPlaybackCoordinator playbackCoordinator;
     private DebugLogShareServer debugLogServer;
@@ -71,6 +65,7 @@ public class ReactionWallActivity extends Activity {
     private SimpleExoPlayer masterExoPlayer;
     private View originalMasterSurfaceView;
     private PlayerView masterWallView;
+    private boolean masterEngineBlocked;
     private LinearLayout selectedAudioControls;
     private TextView selectedAudioLabel;
     private TextView selectedMuteButton;
@@ -106,6 +101,21 @@ public class ReactionWallActivity extends Activity {
         if (currentPlayback instanceof PlaybackFragment) {
             originalMasterSurfaceView = ((PlaybackFragment) currentPlayback).getSurfaceView();
         }
+        // PlaybackFragment normally releases its ExoPlayer when its Activity is
+        // stopped. The wall temporarily owns the video surface, so hold the
+        // existing player alive until this Activity restores that surface.
+        if (masterController != null && masterExoPlayer != null) {
+            try {
+                if (masterController.containsMedia()) {
+                    masterController.blockEngine(true);
+                    masterEngineBlocked = true;
+                    ReactionDebugLog.add("Held master playback engine for Reaction Wall");
+                }
+            } catch (RuntimeException error) {
+                ReactionDebugLog.add("Could not hold master playback engine: "
+                        + error.getClass().getSimpleName() + ": " + error.getMessage());
+            }
+        }
 
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -117,7 +127,7 @@ public class ReactionWallActivity extends Activity {
         exportLog.setPadding(dp(10), dp(4), dp(10), dp(4));
         exportLog.setOnClickListener(v -> showDebugLogQr());
         header.addView(exportLog);
-        header.addView(text("16 REACTOR SLOTS", 11, ACCENT, true));
+        header.addView(text("UP TO 16 REACTOR SLOTS", 11, ACCENT, true));
         root.addView(header);
 
         masterTile = new LinearLayout(this);
@@ -233,24 +243,23 @@ public class ReactionWallActivity extends Activity {
                 + android.os.Build.MODEL);
         setReactorCount(reactorCount);
 
-        // Reuse SmartTube's existing playback timeline; do not create a second
-        // copy of the original video or replace its player.
+        // Any currently playing SmartTube video can act as the master. Do not
+        // bind the feature to a temporary test video or auto-load test reactions.
         PlaybackView masterPlayback = PlaybackPresenter.getCurrentPlayerView();
-        String requestedVideoId = getIntent().getStringExtra("reaction_wall_video_id");
-        boolean isTrialMaster = masterPlayback != null && masterPlayback.containsMedia()
-                && masterPlayback.getVideo() != null && masterExoPlayer != null
-                && originalMasterSurfaceView != null
-                && requestedVideoId != null && "UqyT8IEBkvY".equals(requestedVideoId)
-                && requestedVideoId.equals(masterPlayback.getVideo().videoId);
-        if (isTrialMaster) {
-            playbackCoordinator = new ReactionPlaybackCoordinator(masterPlayback);
-            status.setText("MASTER TIMELINE CONNECTED • loading temporary 24K Magic test reactions");
-            ReactionDebugLog.add("Temporary 24K Magic two-reactor trial started");
-            loadReaction(1, TRIAL_REACTION_IDS[0]);
-            loadReaction(2, TRIAL_REACTION_IDS[1]);
+        boolean masterAvailable = masterPlayback != null
+                && masterPlayback.containsMedia()
+                && masterPlayback.getVideo() != null
+                && masterController != null
+                && masterExoPlayer != null
+                && originalMasterSurfaceView != null;
+        if (masterAvailable) {
+            playbackCoordinator = new ReactionPlaybackCoordinator(masterController);
+            status.setText("MASTER TIMELINE CONNECTED • add up to two reactions");
+            ReactionDebugLog.add("Master timeline connected: "
+                    + masterPlayback.getVideo().videoId);
         } else {
-            status.setText("Play Bruno Mars - 24K Magic in SmartTube, then reopen Reaction Wall");
-            ReactionDebugLog.add("24K Magic trial waiting: no original master playback detected");
+            status.setText("Start a video in SmartTube, then open Reaction Wall again");
+            ReactionDebugLog.add("Reaction wall opened without an available master player");
         }
     }
 
@@ -397,11 +406,15 @@ public class ReactionWallActivity extends Activity {
     }
 
     private void addGridCell(View child, int row, int column, int rowSpan, int columnSpan) {
+        // The weighted Spec overload is API 21+, while SmartTube still supports
+        // API 17. FILL keeps each child fitted to its allocated grid cell without
+        // invoking that newer overload.
         GridLayout.LayoutParams params = new GridLayout.LayoutParams(
-                GridLayout.spec(row, rowSpan, 1f),
-                GridLayout.spec(column, columnSpan, 1f));
+                GridLayout.spec(row, rowSpan, GridLayout.FILL),
+                GridLayout.spec(column, columnSpan, GridLayout.FILL));
         params.width = 0;
         params.height = 0;
+        params.setGravity(Gravity.FILL);
         params.setMargins(dp(3), dp(3), dp(3), dp(3));
         reactorGrid.addView(child, params);
     }
@@ -497,7 +510,7 @@ public class ReactionWallActivity extends Activity {
         String input = value.trim();
         if (input.matches("[A-Za-z0-9_-]{11}")) return input;
         java.util.regex.Matcher matcher = java.util.regex.Pattern.compile(
-                "(?:youtu\\.be/|youtube\\.com/(?:watch\\?(?:.*&)?v=|embed/|shorts/))([A-Za-z0-9_-]{11})")
+                "(?:youtu\\.be/|(?:www\\.|m\\.|music\\.)?youtube\\.com/(?:watch\\?(?:.*&)?v=|embed/|shorts/|live/|v/))([A-Za-z0-9_-]{11})")
                 .matcher(input);
         return matcher.find() ? matcher.group(1) : null;
     }
@@ -527,8 +540,34 @@ public class ReactionWallActivity extends Activity {
                     resolver.release();
                     return;
                 }
-                ReactionPlayerSession session = new ReactionPlayerSession(
+                final ReactionPlayerSession session = new ReactionPlayerSession(
                         ReactionWallActivity.this);
+                session.setListener(new ReactionPlayerSession.Listener() {
+                    @Override
+                    public void onPlayerStateChanged(boolean playWhenReady, int playbackState) {
+                        if (reactionSessions.get(reactorNumber) == session) {
+                            ReactionDebugLog.add("Reaction " + reactorNumber
+                                    + " player state=" + playbackState
+                                    + ", playWhenReady=" + playWhenReady);
+                        }
+                    }
+
+                    @Override
+                    public void onPlayerError(com.google.android.exoplayer2.ExoPlaybackException error) {
+                        if (reactionSessions.get(reactorNumber) == session) {
+                            try {
+                                session.setMuted(true);
+                            } catch (IllegalStateException ignored) {
+                                // The session may have been removed during teardown.
+                            }
+                            String detail = error == null || error.getMessage() == null
+                                    ? "unknown playback error" : error.getMessage();
+                            status.setText("Reaction " + reactorNumber + " playback failed");
+                            ReactionDebugLog.add("Reaction " + reactorNumber
+                                    + " playback error: " + detail);
+                        }
+                    }
+                });
                 try {
                     session.prepare(source);
                     session.setMuted(true);
@@ -652,6 +691,9 @@ public class ReactionWallActivity extends Activity {
                 .setPositiveButton("Apply", (dialog, which) -> {
                     try {
                         double seconds = Double.parseDouble(input.getText().toString().trim());
+                        if (Double.isNaN(seconds) || Double.isInfinite(seconds)) {
+                            throw new NumberFormatException("Offset must be a finite number");
+                        }
                         seconds = Math.max(-300.0, Math.min(300.0, seconds));
                         long offsetMs = Math.round(seconds * 1000.0);
                         reactionOffsets.put(reactorNumber, offsetMs);
@@ -756,14 +798,24 @@ public class ReactionWallActivity extends Activity {
         if (masterWallView != null) masterWallView.setPlayer(null);
         if (masterExoPlayer != null && originalMasterSurfaceView != null) {
             try {
-                PlaybackPresenter.instance(originalMasterSurfaceView.getContext());
                 if (originalMasterSurfaceView instanceof SurfaceView) {
                     masterExoPlayer.setVideoSurfaceView((SurfaceView) originalMasterSurfaceView);
                 } else if (originalMasterSurfaceView instanceof TextureView) {
                     masterExoPlayer.setVideoTextureView((TextureView) originalMasterSurfaceView);
                 }
+                ReactionDebugLog.add("Restored original master video surface");
             } catch (RuntimeException error) {
                 ReactionDebugLog.add("Could not restore original master surface: "
+                        + error.getClass().getSimpleName() + ": " + error.getMessage());
+            }
+        }
+        if (masterController != null && masterEngineBlocked) {
+            try {
+                masterController.blockEngine(false);
+                masterEngineBlocked = false;
+                ReactionDebugLog.add("Released master playback engine hold");
+            } catch (RuntimeException error) {
+                ReactionDebugLog.add("Could not release master playback engine hold: "
                         + error.getClass().getSimpleName() + ": " + error.getMessage());
             }
         }

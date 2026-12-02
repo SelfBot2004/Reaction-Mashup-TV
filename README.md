@@ -35,11 +35,11 @@ Each reaction feed is designed as its own rounded tile, with visible spacing bet
 
 <sub>Pre-release development — not a finished or production-ready app.</sub>
 
-The repository currently contains the SmartTube-derived Android TV application foundation and an early Reaction Wall preview. The preview includes a layout, placeholder reactor tiles and remote-navigation work.
+The current source now contains an experimental Reaction Wall playback path: it borrows SmartTube's current player as the visual/master clock, resolves independent YouTube reaction sources, and attaches separate ExoPlayer sessions to reactor tiles. The initial layout contains four reaction slots, and the current software limit is two active reaction players at once.
 
-**The full multi-video experience is not implemented yet.** Real simultaneous reaction playback, reliable cross-stream synchronisation, independent commentary mixing, automatic reaction discovery and device-capacity scaling remain development work. Do not treat screenshots, design documents or preview tiles as proof that those features are operational.
+This remains **pre-release, unverified playback code**. Synchronisation currently uses the master playback clock and optional manual offsets; automatic content matching, speech-aware audio mixing, discovery, adaptive decoder testing and device-capability scaling are not complete. A successful compile does not establish stable playback on a television, and no claim of 16 simultaneous streams is made.
 
-The first engineering milestone is a real original video plus one independent reaction stream. The wall will only expand after playback, audio behaviour and device limits have been tested.
+The next engineering gate is a green current-head build followed by controlled one- and two-reaction playback tests on real hardware.
 
 ## Planned experience
 

@@ -122,22 +122,22 @@ See YOUTUBE_FEATURES_INTEGRATION.md.
   - fdroid: com.selfbot2004.reactionmashtv.fdroid
 - Side-by-side installation with ordinary SmartTube is a hard requirement and remains to be tested on the TV.
 - Google/Firebase upstream config is guarded for the fork; verify no upstream project identity or credentials leak into the app.
-- GitHub Actions workflows exist for debug and TV APK builds. A TV APK workflow succeeded at commit 6f21ae864f2dd435a7831df49ffeb4be05b3aa51 and uploaded an artifact, but that artifact predates the later equaliser/bookmark feature work and is not proof the current head builds.
-- CI failures after the equaliser integration exposed a missing import and missing controller field in ExoPlayerController. Those were fixed in commit 0047f0ce18b6c386315da4be6adb23203394b60d. New workflows were queued after that fix; current-head success is not yet confirmed.
+- GitHub Actions workflows exist for debug and TV APK builds. The current-head workflows at commit `cb4574f` failed before APK compilation: the TV workflow ran unrelated legacy tests that attempted external Maven downloads, and the debug lint workflow reported an API 21-only `GridLayout.spec()` overload in the new wall. These blockers are being corrected; no current-head APK artifact is available until a subsequent build passes.
 - No release signing/update identity or on-TV installation verification should be claimed until tested.
 - User has no PC and primarily works from Android; use GitHub/cloud builds and phone-friendly steps.
 
 ## Current implementation reality (do not overstate)
 
 - SmartTube source fork, app-name/package changes, roadmap/design documents and GitHub Actions are present.
-- ReactionWallActivity is a preview with placeholder tiles and controls. It does not yet play the original plus reaction videos, perform audio mixing, or synchronise streams.
-- A menu action opens the wall preview from a video; it is labelled preview.
+- ReactionWallActivity contains an experimental connected playback path: it borrows the current SmartTube master surface, resolves independent YouTube reaction sources and attaches separate ExoPlayer sessions. It defaults to four visual reaction slots and currently caps active reaction players at two pending hardware testing.
+- Synchronisation follows the master playback clock with bounded speed correction, large-drift seeks and manual per-reactor offsets. The wall is available from the current-video context menu. This is code-level functionality, not yet a device-verified feature.
 - Equaliser: platform Equalizer wrapper and player-session attachment code exist; no complete TV UI, custom-profile persistence or device validation yet. Some TV/tunneled audio paths may bypass platform effects.
 - Bookmarks: local persistence model exists; it is not yet wired to the live player action or library UI.
 - Volume normalisation: design/requirements only; no genuine loudness analysis pipeline yet.
 - Automatic chapters: design/requirements only; no generation provider/pipeline or creator controls yet.
 - Discovery, thumbnail picker, Familiar Creator Boost and sign-in are largely design/algorithm work, not finished user-facing implementations.
 - Do not describe any of these foundations as completed features until wired, built and tested.
+- Reaction Wall playback code must not be described as stable until the current-head build passes and master-surface lifecycle, one/two-stream playback, audio isolation and seek/pause recovery are exercised on the target TV.
 
 ## Development order / gates
 
