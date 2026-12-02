@@ -25,8 +25,8 @@ import com.google.android.exoplayer2.ui.PlayerView;
  * speech isolation and automatic drift correction are handled elsewhere.
  */
 public final class ReactionPlayerSession {
-    private static final long SEEK_CORRECTION_THRESHOLD_MS = 1_000L;
-    private static final long SPEED_CORRECTION_THRESHOLD_MS = 250L;
+    private static final long SEEK_CORRECTION_THRESHOLD_MS = 2_500L;
+    private static final long SPEED_CORRECTION_THRESHOLD_MS = 300L;
 
     private final SimpleExoPlayer player;
     private PlayerView attachedView;
@@ -39,12 +39,23 @@ public final class ReactionPlayerSession {
         DefaultRenderersFactory renderersFactory = new DefaultRenderersFactory(appContext);
         DefaultTrackSelector trackSelector =
                 new DefaultTrackSelector(new AdaptiveTrackSelection.Factory());
+        // Reactions are secondary tiles, so cap their decode cost. The original
+        // SmartTube master remains at its own selected quality.
+        trackSelector.setParameters(trackSelector.buildUponParameters()
+                .setMaxVideoSize(854, 480)
+                .setMaxVideoBitrate(1_500_000)
+                .build());
+
+        DefaultLoadControl loadControl = new DefaultLoadControl.Builder()
+                .setBufferDurationsMs(8_000, 20_000, 1_000, 2_000)
+                .setBackBuffer(0, false)
+                .createDefaultLoadControl();
 
         player = ExoPlayerFactory.newSimpleInstance(
                 appContext,
                 renderersFactory,
                 trackSelector,
-                new DefaultLoadControl());
+                loadControl);
 
         player.setVolume(0.0f);
         player.setPlayWhenReady(false);
@@ -139,17 +150,27 @@ public final class ReactionPlayerSession {
         float safeMasterSpeed = masterSpeed > 0.0f ? masterSpeed : 1.0f;
 
         if (Math.abs(driftMs) > SEEK_CORRECTION_THRESHOLD_MS) {
+            // Avoid repeated seeks for small timing differences; seek only when
+            // the two timelines are visibly out of step.
             player.seekTo(targetPositionMs);
-            player.setPlaybackParameters(new PlaybackParameters(safeMasterSpeed, 1.0f));
+            setPlaybackSpeedIfChanged(safeMasterSpeed);
         } else if (Math.abs(driftMs) > SPEED_CORRECTION_THRESHOLD_MS) {
-            float correction = driftMs > 0L ? 1.03f : 0.97f;
-            player.setPlaybackParameters(new PlaybackParameters(
-                    safeMasterSpeed * correction, 1.0f));
+            float correction = driftMs > 0L ? 1.02f : 0.98f;
+            setPlaybackSpeedIfChanged(safeMasterSpeed * correction);
         } else {
-            player.setPlaybackParameters(new PlaybackParameters(safeMasterSpeed, 1.0f));
+            setPlaybackSpeedIfChanged(safeMasterSpeed);
         }
 
-        player.setPlayWhenReady(masterPlaying);
+        if (player.getPlayWhenReady() != masterPlaying) {
+            player.setPlayWhenReady(masterPlaying);
+        }
+    }
+
+    private void setPlaybackSpeedIfChanged(float speed) {
+        float current = player.getPlaybackParameters().speed;
+        if (Math.abs(current - speed) > 0.005f) {
+            player.setPlaybackParameters(new PlaybackParameters(speed, 1.0f));
+        }
     }
 
     /** Pause this reaction without releasing its decoder or buffered media. */
