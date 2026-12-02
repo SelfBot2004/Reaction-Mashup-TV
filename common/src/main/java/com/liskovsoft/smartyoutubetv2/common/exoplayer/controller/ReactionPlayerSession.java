@@ -3,6 +3,7 @@ package com.liskovsoft.smartyoutubetv2.common.exoplayer.controller;
 import android.content.Context;
 
 import com.google.android.exoplayer2.DefaultLoadControl;
+import com.google.android.exoplayer2.C;
 import com.google.android.exoplayer2.DefaultRenderersFactory;
 import com.google.android.exoplayer2.ExoPlaybackException;
 import com.google.android.exoplayer2.ExoPlayerFactory;
@@ -27,6 +28,7 @@ import com.google.android.exoplayer2.ui.PlayerView;
  */
 public final class ReactionPlayerSession {
     private final SimpleExoPlayer player;
+    private final DefaultTrackSelector trackSelector;
     private PlayerView attachedView;
     private boolean muted = true;
     private float volume = 1.0f;
@@ -58,8 +60,7 @@ public final class ReactionPlayerSession {
     public ReactionPlayerSession(Context context) {
         Context appContext = context.getApplicationContext();
         DefaultRenderersFactory renderersFactory = new DefaultRenderersFactory(appContext);
-        DefaultTrackSelector trackSelector =
-                new DefaultTrackSelector(new AdaptiveTrackSelection.Factory());
+        trackSelector = new DefaultTrackSelector(new AdaptiveTrackSelection.Factory());
         // Reactions are secondary tiles, so cap their decode cost. The original
         // SmartTube master remains at its own selected quality.
         trackSelector.setParameters(trackSelector.buildUponParameters()
@@ -82,6 +83,7 @@ public final class ReactionPlayerSession {
         player.addListener(playerEventListener);
         player.setVolume(0.0f);
         player.setPlayWhenReady(false);
+        setAudioRenderersDisabled(true);
     }
 
     /** Attach this independent stream to its own ExoPlayer PlayerView. */
@@ -131,7 +133,21 @@ public final class ReactionPlayerSession {
     public void setMuted(boolean shouldMute) {
         ensureActive();
         muted = shouldMute;
+        // Muting only the volume still decodes every reaction's audio stream.
+        // Disable the audio renderer as well to preserve decoder/CPU headroom.
+        setAudioRenderersDisabled(muted);
         player.setVolume(muted ? 0.0f : volume);
+    }
+
+    private void setAudioRenderersDisabled(boolean disabled) {
+        for (int i = 0; i < player.getRendererCount(); i++) {
+            if (player.getRendererType(i) == C.TRACK_TYPE_AUDIO) {
+                trackSelector.setParameters(
+                        trackSelector.buildUponParameters()
+                                .setRendererDisabled(i, disabled)
+                                .build());
+            }
+        }
     }
 
     public boolean isMuted() {
