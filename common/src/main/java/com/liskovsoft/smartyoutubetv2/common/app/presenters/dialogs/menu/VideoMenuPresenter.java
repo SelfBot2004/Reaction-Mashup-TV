@@ -234,6 +234,8 @@ public class VideoMenuPresenter extends BaseMenuPresenter {
                             "com.liskovsoft.smartyoutubetv2.tv.ui.wall.ReactionWallActivity");
                     intent.putExtra("reaction_wall_video_id", mVideo.videoId);
                     intent.putExtra("reaction_wall_video_title", mVideo.getTitle());
+                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            | Intent.FLAG_ACTIVITY_SINGLE_TOP);
                     getContext().startActivity(intent);
                     mDialogPresenter.closeDialog();
                 }));
