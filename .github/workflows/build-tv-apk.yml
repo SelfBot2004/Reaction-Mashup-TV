@@ -53,7 +53,7 @@ jobs:
 
       - name: Run diagnostic server request tests
         run: |
-          ./gradlew :smarttubetv:testStstableDebugUnitTest --tests com.liskovsoft.smartyoutubetv2.tv.ui.wall.DebugLogShareServerTest --stacktrace
+          ./gradlew :smarttubetv:testStstableDebugUnitTest --tests com.liskovsoft.smartyoutubetv2.tv.ui.wall.DebugLogShareServerTest --tests com.liskovsoft.smartyoutubetv2.tv.ui.wall.ReactionDebugLogTest --stacktrace
 
       - name: Run Android TV lint
         run: |

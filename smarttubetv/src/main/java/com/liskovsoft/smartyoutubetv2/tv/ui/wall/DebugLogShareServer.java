@@ -183,8 +183,12 @@ public final class DebugLogShareServer {
         List<NetworkInterface> networks = new ArrayList<>(Collections.list(interfaces));
         // Prefer the TV's ordinary LAN interfaces over VPN, tunnel and mobile
         // data interfaces so a phone on the same home network can reach the QR link.
-        Collections.sort(networks, Comparator.comparingInt(
-                DebugLogShareServer::networkPriority).reversed());
+        Collections.sort(networks, new Comparator<NetworkInterface>() {
+            @Override
+            public int compare(NetworkInterface first, NetworkInterface second) {
+                return networkPriority(second) - networkPriority(first);
+            }
+        });
 
         String fallback = null;
         for (NetworkInterface network : networks) {
