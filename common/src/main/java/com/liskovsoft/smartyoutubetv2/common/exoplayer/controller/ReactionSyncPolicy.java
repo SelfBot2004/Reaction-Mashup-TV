@@ -17,13 +17,14 @@ final class ReactionSyncPolicy {
     }
 
     static boolean shouldSeek(long driftMs) {
-        return Math.abs(driftMs) > SEEK_THRESHOLD_MS;
+        return driftMs > SEEK_THRESHOLD_MS || driftMs < -SEEK_THRESHOLD_MS;
     }
 
     static float correctedSpeed(long driftMs, float masterSpeed) {
         float baseline = masterSpeed > 0.0f && !Float.isNaN(masterSpeed)
                 && !Float.isInfinite(masterSpeed) ? masterSpeed : 1.0f;
-        if (Math.abs(driftMs) <= SPEED_CORRECTION_THRESHOLD_MS) return baseline;
+        if (driftMs <= SPEED_CORRECTION_THRESHOLD_MS
+                && driftMs >= -SPEED_CORRECTION_THRESHOLD_MS) return baseline;
         return baseline * (driftMs > 0L ? 1.02f : 0.98f);
     }
 }
