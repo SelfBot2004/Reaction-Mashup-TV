@@ -36,8 +36,8 @@ import java.util.Map;
 /**
  * Dynamic Reaction Mashup wall preview.
  *
- * Supports 1-16 reactor slots, independent reaction sources and per-reactor
- * commentary controls. The existing SmartTube player remains the master clock.
+ * Supports 1-16 layout slots, independent reaction sources and selected-reactor
+ * commentary controls. The existing SmartTube player remains the visible master.
  */
 public class ReactionWallActivity extends Activity {
     private static final int BG = Color.rgb(17, 22, 19);
@@ -107,7 +107,7 @@ public class ReactionWallActivity extends Activity {
         exportLog.setPadding(dp(10), dp(4), dp(10), dp(4));
         exportLog.setOnClickListener(v -> showDebugLogQr());
         header.addView(exportLog);
-        header.addView(text("UP TO 16 REACTORS", 11, ACCENT, true));
+        header.addView(text("16 REACTOR SLOTS", 11, ACCENT, true));
         root.addView(header);
 
         LinearLayout mainSource = new LinearLayout(this);
@@ -715,6 +715,7 @@ public class ReactionWallActivity extends Activity {
         reactionSessions.clear();
         if (masterWallView != null) masterWallView.setPlayer(null);
         if (masterExoPlayer != null && originalMasterView != null) {
+            PlaybackPresenter.instance(originalMasterView.getContext());
             originalMasterView.setPlayer(masterExoPlayer);
         }
         super.onDestroy();
