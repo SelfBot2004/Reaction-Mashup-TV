@@ -12,6 +12,7 @@ import com.google.zxing.qrcode.QRCodeWriter;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.content.SharedPreferences;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -249,6 +250,7 @@ public class ReactionWallActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(26)));
 
         setContentView(root);
+        restoreWallState();
         ReactionDebugLog.add("Reaction wall opened; Android " + android.os.Build.VERSION.RELEASE
                 + " (SDK " + android.os.Build.VERSION.SDK_INT + "); device="
                 + android.os.Build.MODEL);
@@ -269,6 +271,10 @@ public class ReactionWallActivity extends Activity {
             status.setText("MASTER TIMELINE CONNECTED • add up to two reactions");
             ReactionDebugLog.add("Master timeline connected: "
                     + masterPlayback.getVideo().videoId);
+            for (int i = 1; i <= reactorCount; i++) {
+                String savedId = reactionVideoIds.get(i);
+                if (savedId != null) loadReaction(i, savedId);
+            }
         } else {
             status.setText("Start a video in SmartTube, then open Reaction Wall again");
             ReactionDebugLog.add("Reaction wall opened without an available master player");
@@ -569,7 +575,9 @@ public class ReactionWallActivity extends Activity {
                     + " active or loading reactions for now • remove one before adding another");
             return;
         }
+        Long savedOffset = reactionOffsets.get(reactorNumber);
         removeReaction(reactorNumber);
+        if (savedOffset != null) reactionOffsets.put(reactorNumber, savedOffset);
         reactionVideoIds.put(reactorNumber, videoId);
         status.setText("Resolving reaction " + reactorNumber + "…");
         showTileMessage(reactorNumber, "RESOLVING…");
@@ -654,6 +662,7 @@ public class ReactionWallActivity extends Activity {
                     }
                     status.setText("Reaction " + reactorNumber
                             + " loaded • muted • timeline linked (offset not verified)");
+                    saveWallState();
                     ReactionDebugLog.add("Reaction " + reactorNumber
                             + " source resolved and player prepared");
                 } catch (RuntimeException error) {
@@ -807,6 +816,7 @@ public class ReactionWallActivity extends Activity {
                         seconds = Math.max(-300.0, Math.min(300.0, seconds));
                         long offsetMs = Math.round(seconds * 1000.0);
                         reactionOffsets.put(reactorNumber, offsetMs);
+                        saveWallState();
                         if (playbackCoordinator != null) {
                             playbackCoordinator.addReaction(session, offsetMs);
                             playbackCoordinator.synchronizeNow();
@@ -851,6 +861,41 @@ public class ReactionWallActivity extends Activity {
         showTileMessage(reactorNumber, "ADD REACTION");
         refreshSelectedAudioControls();
         saveWallState();
+    }
+
+    private SharedPreferences wallPreferences() {
+        return getSharedPreferences("reaction_wall_session", MODE_PRIVATE);
+    }
+
+    /** Save layout and selected reaction IDs; live ExoPlayer objects are recreated. */
+    private void saveWallState() {
+        if (isFinishing() || isDestroyed()) return;
+        SharedPreferences.Editor editor = wallPreferences().edit()
+                .putInt("reactor_count", reactorCount)
+                .putInt("selected_reactor", selectedReactor);
+        for (int i = 1; i <= MAX_REACTORS; i++) {
+            String id = reactionVideoIds.get(i);
+            if (id == null || id.isEmpty()) editor.remove("reactor_" + i);
+            else editor.putString("reactor_" + i, id);
+            Long offset = reactionOffsets.get(i);
+            if (offset == null) editor.remove("offset_" + i);
+            else editor.putLong("offset_" + i, offset);
+        }
+        editor.apply();
+    }
+
+    private void restoreWallState() {
+        SharedPreferences prefs = wallPreferences();
+        reactorCount = Math.max(1, Math.min(MAX_REACTORS,
+                prefs.getInt("reactor_count", reactorCount)));
+        selectedReactor = Math.max(1, Math.min(reactorCount,
+                prefs.getInt("selected_reactor", selectedReactor)));
+        for (int i = 1; i <= MAX_REACTORS; i++) {
+            String id = prefs.getString("reactor_" + i, null);
+            if (id != null && !id.isEmpty()) reactionVideoIds.put(i, id);
+            long offset = prefs.getLong("offset_" + i, 0L);
+            if (offset != 0L) reactionOffsets.put(i, offset);
+        }
     }
 
     private TextView control(String value) {
