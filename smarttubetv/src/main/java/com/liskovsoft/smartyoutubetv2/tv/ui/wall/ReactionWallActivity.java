@@ -117,6 +117,7 @@ public class ReactionWallActivity extends Activity {
         mainSource.setFocusableInTouchMode(true);
         mainSource.setClickable(true);
         mainSource.setBackground(background(Color.rgb(28, 49, 37), ACCENT, 10));
+        mainSource.setPadding(dp(4), dp(4), dp(4), dp(4));
         masterWallView = new PlayerView(this);
         masterWallView.setUseController(false);
         masterWallView.setResizeMode(com.google.android.exoplayer2.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT);
@@ -397,6 +398,7 @@ public class ReactionWallActivity extends Activity {
         if (reactionSessions.containsKey(number)) attachSessionView(number, tile);
         tile.setOnClickListener(v -> {
             selectedReactor = number;
+            refreshSelectedAudioControls();
             showSourceDialog(number);
         });
         tile.setOnLongClickListener(v -> {
@@ -406,6 +408,7 @@ public class ReactionWallActivity extends Activity {
                 return true;
             }
             session.setMuted(!session.isMuted());
+            refreshSelectedAudioControls();
             status.setText("Reactor " + number + " audio "
                     + (session.isMuted() ? "muted" : "enabled"));
             return true;
@@ -559,6 +562,9 @@ public class ReactionWallActivity extends Activity {
                 : " • " + Math.round(session.getVolume() * 100) + "%"));
         selectedMuteButton.setText(session == null || session.isMuted() ? "MUTED" : "AUDIO");
         selectedMuteButton.setEnabled(session != null);
+        selectedAudioControls.getChildAt(1).setEnabled(session != null);
+        selectedAudioControls.getChildAt(3).setEnabled(session != null);
+        selectedAudioControls.getChildAt(4).setEnabled(session != null);
     }
 
     private void adjustSelectedVolume(float delta) {
