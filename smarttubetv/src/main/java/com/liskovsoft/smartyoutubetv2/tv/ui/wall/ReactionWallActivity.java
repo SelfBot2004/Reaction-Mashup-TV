@@ -439,7 +439,7 @@ public class ReactionWallActivity extends Activity {
                         playbackCoordinator.synchronizeNow();
                     }
                     status.setText("Reaction " + reactorNumber
-                            + " loaded • muted • synchronised to original");
+                            + " loaded • muted • timeline linked (offset not verified)");
                     ReactionDebugLog.add("Reaction " + reactorNumber
                             + " source resolved and player prepared");
                 } catch (RuntimeException error) {
