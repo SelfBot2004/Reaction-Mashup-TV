@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient android:angle="0" android:startColor="#0B0618" android:centerColor="#211044" android:endColor="#0B0618"/>
+            <corners android:radius="16dp"/>
+            <stroke android:width="2dp" android:color="#7E27D8"/>
+        </shape>
+    </item>
+    <item
+        android:drawable="@drawable/reaction_wall_logo"
+        android:width="196dp"
+        android:height="164dp"
+        android:gravity="center_vertical|left"
+        android:left="18dp"/>
+    <item android:gravity="center_vertical|right" android:right="32dp">
+        <shape android:shape="rectangle">
+            <size android:width="5dp" android:height="96dp"/>
+            <corners android:radius="3dp"/>
+            <solid android:color="#B42CFF"/>
+        </shape>
+    </item>
+</layer-list>
