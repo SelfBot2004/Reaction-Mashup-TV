@@ -136,8 +136,8 @@ public class ReactionWallActivity extends Activity {
         controls.addView(minus);
 
         countLabel = text("", 12, Color.WHITE, true);
-        countLabel.setFocusable(true);
-        countLabel.setFocusableInTouchMode(true);
+        // This is a read-only count, not a D-pad action target.
+        countLabel.setFocusable(false);
         countLabel.setPadding(dp(12), 0, dp(12), 0);
         controls.addView(countLabel);
 
