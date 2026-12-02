@@ -16,6 +16,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.widget.EditText;
 import android.text.InputType;
+import android.text.TextUtils;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -104,6 +105,8 @@ public class ReactionWallActivity extends Activity {
         String sourceTitleValue = getIntent().getStringExtra("reaction_wall_video_title");
         TextView sourceTitle = text(sourceTitleValue != null && !sourceTitleValue.isEmpty()
                 ? sourceTitleValue : "ORIGINAL VIDEO", 15, Color.WHITE, true);
+        sourceTitle.setSingleLine(true);
+        sourceTitle.setEllipsize(TextUtils.TruncateAt.END);
         TextView sourceDetail = text("Existing SmartTube playback • master audio", 10,
                 Color.rgb(170, 184, 175), false);
         mainSource.addView(sourceTitle);
@@ -170,7 +173,10 @@ public class ReactionWallActivity extends Activity {
         // Reuse SmartTube's existing playback timeline; do not create a second
         // copy of the original video or replace its player.
         PlaybackView masterPlayer = PlaybackPresenter.getCurrentPlayerView();
-        if (masterPlayer != null && masterPlayer.containsMedia()) {
+        boolean isTrialMaster = masterPlayer != null && masterPlayer.containsMedia()
+                && masterPlayer.getVideo() != null
+                && "UqyT8IEBkvY".equals(masterPlayer.getVideo().videoId);
+        if (isTrialMaster) {
             playbackCoordinator = new ReactionPlaybackCoordinator(masterPlayer);
             status.setText("MASTER TIMELINE CONNECTED • loading temporary 24K Magic test reactions");
             ReactionDebugLog.add("Temporary 24K Magic two-reactor trial started");
@@ -245,7 +251,7 @@ public class ReactionWallActivity extends Activity {
     private void setReactorCount(int count) {
         reactorCount = Math.max(1, Math.min(MAX_REACTORS, count));
         countLabel.setText(reactorCount + " / " + MAX_REACTORS);
-        int columns = reactorCount <= 2 ? 2 : reactorCount <= 4 ? 2
+        int columns = reactorCount == 1 ? 1 : reactorCount <= 4 ? 2
                 : reactorCount <= 9 ? 3 : 4;
         int rows = (reactorCount + columns - 1) / columns;
         reactorGrid.removeAllViews();
