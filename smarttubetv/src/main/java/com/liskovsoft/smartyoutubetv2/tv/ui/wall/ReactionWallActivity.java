@@ -884,7 +884,17 @@ public class ReactionWallActivity extends Activity {
     }
 
     private SharedPreferences wallPreferences() {
-        return getSharedPreferences("reaction_wall_session", MODE_PRIVATE);
+        // Keep each original video's reactor wall separate. Reopening a
+        // different master must not silently restore reactions matched to
+        // the previous video.
+        String masterVideoId = null;
+        if (masterPlaybackView != null && masterPlaybackView.getVideo() != null) {
+            masterVideoId = masterPlaybackView.getVideo().videoId;
+        }
+        String preferencesName = masterVideoId == null || masterVideoId.trim().isEmpty()
+                ? "reaction_wall_session"
+                : "reaction_wall_session_" + masterVideoId;
+        return getSharedPreferences(preferencesName, MODE_PRIVATE);
     }
 
     /** Save layout and selected reaction IDs; live ExoPlayer objects are recreated. */
