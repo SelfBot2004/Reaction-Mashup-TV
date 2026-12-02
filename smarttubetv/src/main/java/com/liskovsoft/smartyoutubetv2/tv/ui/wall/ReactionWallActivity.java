@@ -561,15 +561,20 @@ public class ReactionWallActivity extends Activity {
             }
         }
 
-        int reservedSlots = reactionSessions.size() + sourceResolvers.size();
-        if (reactionSessions.containsKey(reactorNumber)) reservedSlots--;
+        int reservedSlots = countReservedSlots();
+        if (existingSession != null && !existingSessionFailed) reservedSlots--;
         if (sourceResolvers.containsKey(reactorNumber)) reservedSlots--;
         if (reservedSlots >= MAX_ACTIVE_REACTIONS) {
             status.setText("Device test limit: " + MAX_ACTIVE_REACTIONS
                     + " active or loading reactions for now • remove one before adding another");
             return;
         }
+        Long previousOffset = reactionOffsets.get(reactorNumber);
+        boolean retryingSameSource = videoId.equals(existingVideoId);
         removeReaction(reactorNumber);
+        if (retryingSameSource && previousOffset != null) {
+            reactionOffsets.put(reactorNumber, previousOffset);
+        }
         reactionVideoIds.put(reactorNumber, videoId);
         status.setText("Resolving reaction " + reactorNumber + "…");
         showTileMessage(reactorNumber, "RESOLVING…");
@@ -634,6 +639,7 @@ public class ReactionWallActivity extends Activity {
                             failedReactors.add(reactorNumber);
                             TextView stateLabel = reactorStateLabels.get(reactorNumber);
                             if (stateLabel != null) stateLabel.setText("FAILED");
+                            refreshSelectedAudioControls();
                             status.setText("Reaction " + reactorNumber + " playback failed");
                             ReactionDebugLog.add("Reaction " + reactorNumber
                                     + " playback error: " + detail);
@@ -743,22 +749,41 @@ public class ReactionWallActivity extends Activity {
                 Color.rgb(111, 188, 143), true));
     }
 
+    private int countReservedSlots() {
+        int count = sourceResolvers.size();
+        for (Map.Entry<Integer, ReactionPlayerSession> entry : reactionSessions.entrySet()) {
+            ReactionPlayerSession session = entry.getValue();
+            if (session != null && !failedReactors.contains(entry.getKey())
+                    && session.getPlaybackState() != Player.STATE_IDLE) {
+                count++;
+            }
+        }
+        return count;
+    }
+
+    private boolean isSessionUsable(int reactorNumber, ReactionPlayerSession session) {
+        return session != null && !failedReactors.contains(reactorNumber)
+                && session.getPlaybackState() != Player.STATE_IDLE;
+    }
+
     private void refreshSelectedAudioControls() {
         if (selectedAudioLabel == null || selectedMuteButton == null) return;
         ReactionPlayerSession session = reactionSessions.get(selectedReactor);
+        boolean usable = isSessionUsable(selectedReactor, session);
         selectedAudioLabel.setText("REACTOR " + selectedReactor
                 + (session == null ? " • no stream"
-                : " • " + Math.round(session.getVolume() * 100) + "%"));
-        selectedMuteButton.setText(session == null || session.isMuted() ? "MUTED" : "AUDIO");
-        selectedMuteButton.setEnabled(session != null);
-        selectedAudioControls.getChildAt(1).setEnabled(session != null);
-        selectedAudioControls.getChildAt(3).setEnabled(session != null);
-        selectedAudioControls.getChildAt(4).setEnabled(session != null);
+                : usable ? " • " + Math.round(session.getVolume() * 100) + "%"
+                : " • playback failed"));
+        selectedMuteButton.setText(!usable || session.isMuted() ? "MUTED" : "AUDIO");
+        selectedMuteButton.setEnabled(usable);
+        selectedAudioControls.getChildAt(1).setEnabled(usable);
+        selectedAudioControls.getChildAt(3).setEnabled(usable);
+        selectedAudioControls.getChildAt(4).setEnabled(usable);
     }
 
     private void adjustSelectedVolume(float delta) {
         ReactionPlayerSession session = reactionSessions.get(selectedReactor);
-        if (session == null) {
+        if (!isSessionUsable(selectedReactor, session)) {
             status.setText("Load reactor " + selectedReactor + " first");
             return;
         }
@@ -770,7 +795,7 @@ public class ReactionWallActivity extends Activity {
 
     private void toggleSelectedMute() {
         ReactionPlayerSession session = reactionSessions.get(selectedReactor);
-        if (session == null) {
+        if (!isSessionUsable(selectedReactor, session)) {
             status.setText("Load reactor " + selectedReactor + " first");
             return;
         }
@@ -782,7 +807,7 @@ public class ReactionWallActivity extends Activity {
 
     private void showOffsetDialog(int reactorNumber) {
         ReactionPlayerSession session = reactionSessions.get(reactorNumber);
-        if (session == null) {
+        if (!isSessionUsable(reactorNumber, session)) {
             status.setText("Load reactor " + reactorNumber + " before adjusting its offset");
             return;
         }
