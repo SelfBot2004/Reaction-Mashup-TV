@@ -76,7 +76,17 @@ public final class ReactionPlaybackCoordinator {
         handler.post(syncTask);
     }
 
-    /** Stop periodic alignment and pause all reaction streams. */
+    /** Stop periodic alignment and pause all reaction streams while retaining sessions. */
+    public void stop() {
+        if (released) {
+            return;
+        }
+        running = false;
+        handler.removeCallbacks(syncTask);
+        pause();
+    }
+
+    /** Pause all reaction streams without releasing their decoders. */
     public void pause() {
         if (released) {
             return;
