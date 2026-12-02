@@ -18,9 +18,9 @@ import com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionPlayba
 /**
  * Dynamic Reaction Mashup wall preview.
  *
- * Supports 1-16 reactor slots. This is currently a layout and remote-navigation
- * shell; video attachment, synchronization and per-reactor audio mixing remain
- * separate playback tasks.
+ * Supports 1-16 reactor slots. The activity can now detect and follow the
+ * existing SmartTube master playback timeline. Reaction source selection,
+ * video-surface attachment and per-reactor audio mixing are not connected yet.
  */
 public class ReactionWallActivity extends Activity {
     private static final int BG = Color.rgb(17, 22, 19);
