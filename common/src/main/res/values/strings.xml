@@ -764,5 +764,5 @@
         <item quantity="one">%s second</item>
         <item quantity="other">%s seconds</item>
     </plurals>
-    <string name="reaction_wall_preview">Open Reaction Wall (preview)</string>
+    <string name="reaction_wall_preview">Open Reaction Wall</string>
 </resources>
