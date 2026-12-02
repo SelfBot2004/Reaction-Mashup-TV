@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="240" viewBox="0 0 900 240" role="img" aria-labelledby="title desc">
+  <title id="title">Reaction Mashup TV</title>
+  <desc id="desc">A green play symbol surrounded by four reaction dots, next to the Reaction Mashup TV wordmark.</desc>
+  <rect width="900" height="240" rx="28" fill="#111613"/>
+  <rect x="24" y="24" width="192" height="192" rx="38" fill="#1C2420" stroke="#26332B" stroke-width="3"/>
+  <circle cx="70" cy="66" r="15" fill="#39D98A"/>
+  <circle cx="170" cy="66" r="15" fill="#39D98A"/>
+  <circle cx="70" cy="166" r="15" fill="#39D98A"/>
+  <circle cx="170" cy="166" r="15" fill="#39D98A"/>
+  <path d="M99 78 Q99 68 110 74 L164 112 Q174 120 164 128 L110 166 Q99 172 99 160 Z" fill="#39D98A"/>
+  <text x="250" y="112" fill="#F4F7F5" font-family="Arial, Helvetica, sans-serif" font-size="55" font-weight="700" letter-spacing="-1">REACTION MASHUP</text>
+  <text x="254" y="171" fill="#39D98A" font-family="Arial, Helvetica, sans-serif" font-size="40" font-weight="700" letter-spacing="8">TV</text>
+  <path d="M334 158 H830" stroke="#26332B" stroke-width="3" stroke-linecap="round"/>
+</svg>
