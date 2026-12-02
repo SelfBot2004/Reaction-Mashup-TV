@@ -103,7 +103,7 @@ public final class ReactionPlaybackCoordinator {
                 session.pause();
             } catch (RuntimeException error) {
                 if (sessionsWithSyncErrors.add(session)) {
-                    Log.e("ReactionPlaybackCoordinator",
+                    Log.e("ReactionSync",
                             "Unable to pause a reaction session", error);
                 }
             }
@@ -131,7 +131,7 @@ public final class ReactionPlaybackCoordinator {
         } catch (RuntimeException error) {
             pause();
             if (!masterReadFailureLogged) {
-                Log.e("ReactionPlaybackCoordinator",
+                Log.e("ReactionSync",
                         "Unable to read the master playback clock; reactions paused", error);
                 masterReadFailureLogged = true;
             }
@@ -157,7 +157,7 @@ public final class ReactionPlaybackCoordinator {
                     // Keep isolating the failed session from the other players.
                 }
                 if (sessionsWithSyncErrors.add(session)) {
-                    Log.e("ReactionPlaybackCoordinator",
+                    Log.e("ReactionSync",
                             "A reaction failed during synchronisation; other sessions continue",
                             error);
                 }
@@ -177,7 +177,7 @@ public final class ReactionPlaybackCoordinator {
             try {
                 session.release();
             } catch (RuntimeException error) {
-                Log.e("ReactionPlaybackCoordinator", "Unable to release reaction session", error);
+                Log.e("ReactionSync", "Unable to release reaction session", error);
             }
         }
         reactions.clear();
