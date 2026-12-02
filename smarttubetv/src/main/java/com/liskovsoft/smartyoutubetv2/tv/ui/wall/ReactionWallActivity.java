@@ -15,6 +15,8 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.SurfaceView;
+import android.view.TextureView;
 import android.widget.EditText;
 import android.text.InputType;
 import android.text.TextUtils;
@@ -67,7 +69,7 @@ public class ReactionWallActivity extends Activity {
     private DebugLogShareServer debugLogServer;
     private ExoPlayerController masterController;
     private SimpleExoPlayer masterExoPlayer;
-    private PlayerView originalMasterView;
+    private View originalMasterSurfaceView;
     private PlayerView masterWallView;
     private LinearLayout selectedAudioControls;
     private TextView selectedAudioLabel;
@@ -101,7 +103,9 @@ public class ReactionWallActivity extends Activity {
             masterController = ((PlaybackFragment) currentPlayback).getExoPlayerController();
         }
         masterExoPlayer = masterController != null ? masterController.getPlayer() : null;
-        originalMasterView = masterController != null ? masterController.getPlayerView() : null;
+        if (currentPlayback instanceof PlaybackFragment) {
+            originalMasterSurfaceView = ((PlaybackFragment) currentPlayback).getSurfaceView();
+        }
 
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
@@ -129,7 +133,6 @@ public class ReactionWallActivity extends Activity {
         masterWallView.setResizeMode(com.google.android.exoplayer2.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT);
         masterWallView.setFocusable(false);
         if (masterExoPlayer != null) {
-            if (originalMasterView != null) originalMasterView.setPlayer(null);
             masterWallView.setPlayer(masterExoPlayer);
             masterWallView.setKeepScreenOn(true);
             masterTile.addView(masterWallView, new LinearLayout.LayoutParams(
@@ -749,9 +752,13 @@ public class ReactionWallActivity extends Activity {
         }
         reactionSessions.clear();
         if (masterWallView != null) masterWallView.setPlayer(null);
-        if (masterExoPlayer != null && originalMasterView != null) {
-            PlaybackPresenter.instance(originalMasterView.getContext());
-            originalMasterView.setPlayer(masterExoPlayer);
+        if (masterExoPlayer != null && originalMasterSurfaceView != null) {
+            PlaybackPresenter.instance(originalMasterSurfaceView.getContext());
+            if (originalMasterSurfaceView instanceof SurfaceView) {
+                masterExoPlayer.setVideoSurfaceView((SurfaceView) originalMasterSurfaceView);
+            } else if (originalMasterSurfaceView instanceof TextureView) {
+                masterExoPlayer.setVideoTextureView((TextureView) originalMasterSurfaceView);
+            }
         }
         super.onDestroy();
     }
