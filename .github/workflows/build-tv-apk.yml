@@ -46,9 +46,13 @@ jobs:
           "$SDKMANAGER" --version
           yes | "$SDKMANAGER" --licenses >/dev/null
 
-      - name: Build Android TV APK
+      - name: Run reaction sync unit tests
         run: |
           chmod +x ./gradlew
+          ./gradlew :common:testStstableDebugUnitTest --stacktrace
+
+      - name: Build Android TV APK
+        run: |
           ./gradlew :smarttubetv:assembleStstableDebug --stacktrace
 
       - name: Publish APK artifact
