@@ -238,8 +238,18 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
     }
     
     public void setPlayer(SimpleExoPlayer player) {
+        if (mPlaybackAudioEffects != null) {
+            mPlaybackAudioEffects.release();
+            mPlaybackAudioEffects = null;
+        }
         mPlayer = player;
         player.addListener(this);
+        mPlaybackAudioEffects = new PlaybackAudioEffects(player.getAudioSessionId());
+    }
+
+    /** Returns the optional equalizer attached to the active player's audio session. */
+    public PlaybackAudioEffects getPlaybackAudioEffects() {
+        return mPlaybackAudioEffects;
     }
 
     //@Override
@@ -540,6 +550,10 @@ public class ExoPlayerController implements Player.EventListener, LiveStateProvi
         }
 
         try {
+            if (mPlaybackAudioEffects != null) {
+                mPlaybackAudioEffects.release();
+                mPlaybackAudioEffects = null;
+            }
             mPlayer.removeListener(this);
             mPlayer.stop(true); // Cause input lags due to high cpu load?
             mPlayer.clearVideoSurface();
