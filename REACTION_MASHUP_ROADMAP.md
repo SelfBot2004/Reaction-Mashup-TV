@@ -37,7 +37,7 @@ The intended reaction wall supports **1 to 16 reactor videos**, alongside one or
 ## Implementation sequence
 
 1. Complete app identity migration: application IDs, Firebase configuration decision, launcher icon/banner, release signing and update channel.
-2. [In progress] Add a separate reaction-wall mode without disturbing standard playback. The wall preview now has a dedicated original-video panel, a dynamic reactor grid supporting 1-16 slots, on-screen add/remove count controls and TV remote focus navigation. The tiles are still placeholders: source selection, video surfaces, real playback and audio mixing are not connected yet.
+2. [In progress] Add a separate reaction-wall mode without disturbing standard playback. The wall preview now has a dedicated original-video panel, a dynamic reactor grid supporting 1-16 slots, on-screen add/remove count controls and TV remote focus navigation. Reactor tiles now have consistent outer spacing, visible charcoal gutters, rounded individual frames and a stronger focus border. The tiles are still placeholders: source selection, video surfaces, real playback and audio mixing are not connected yet.
 3. Build a playback coordinator and test two concurrent streams using local or properly licensed media, starting with the original plus one reaction.
 4. Implement audio alignment, confidence scoring and drift correction.
 5. Scale to 16 reactors where device decoder and memory capacity permit; add independent audio mixing and capability-based fallbacks.
