@@ -644,6 +644,8 @@ public class ReactionWallActivity extends Activity {
                             } catch (IllegalStateException ignored) {
                                 // The session may have been removed during teardown.
                             }
+                            reactionMuted.put(reactorNumber, true);
+                            saveWallState();
                             String detail = error == null || error.getMessage() == null
                                     ? "unknown playback error" : error.getMessage();
                             failedReactors.add(reactorNumber);
