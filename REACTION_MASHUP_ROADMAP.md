@@ -38,7 +38,7 @@ The intended reaction wall supports **1 to 16 reactor videos**, alongside one or
 
 1. Complete app identity migration: application IDs, Firebase configuration decision, launcher icon/banner, release signing and update channel.
 2. [In progress] Add a separate reaction-wall mode without disturbing standard playback. The wall preview now has a dedicated original-video panel, a dynamic reactor grid supporting 1-16 slots, on-screen add/remove count controls and TV remote focus navigation. Reactor tiles now have consistent outer spacing, visible charcoal gutters, rounded individual frames and a stronger focus border. The tiles are still placeholders: source selection, video surfaces, real playback and audio mixing are not connected yet.
-3. Build a playback coordinator and test two concurrent streams using local or properly licensed media, starting with the original plus one reaction.
+3. [In progress] Build the two-stream playback path. An isolated `ReactionPlayerSession` now owns one independent ExoPlayer instance, its own `PlayerView`, muted-by-default audio, explicit lifecycle/release handling and a basic master-position alignment hook. It is not yet connected to reaction source discovery or the Reaction Wall UI, and it has not been verified on a TV. Next: feed it a local/properly licensed test `MediaSource`, connect one original/master player, and verify two simultaneous video surfaces before using YouTube reaction sources.
 4. Implement audio alignment, confidence scoring and drift correction.
 5. Scale to 16 reactors where device decoder and memory capacity permit; add independent audio mixing and capability-based fallbacks.
 6. Implement the reactor discovery pipeline: compliant search connectors, candidate verification, source-offset estimation, ranking, user approval and automatic replacement.
@@ -138,7 +138,6 @@ The selected wishlist features are being integrated into the existing playback a
 - **Built-in equaliser:** initial Android audio-effect backend added and attached to the active ExoPlayer audio session. User-facing controls, named profiles and persistence remain to be implemented. Some TV audio paths may not expose platform effects.
 - **Volume normalisation:** design and implementation requirements documented. No loudness analyser is wired yet; a fixed gain boost will not be presented as normalisation.
 - **Timestamp bookmarks:** local bookmark storage added for video ID/title, timestamp, name and description. Player action, editor and dedicated library screen remain to be connected.
-- **Viewer-created chapters:** shared submissions, voting and creator moderation require a backend and verified creator ownership. No local-only simulation will be presented as community functionality.
 - **Automatic chapters:** requires a permitted transcript/audio/visual analysis pipeline and creator edit/disable controls. Not implemented yet.
 
 See [YOUTUBE_FEATURES_INTEGRATION.md](YOUTUBE_FEATURES_INTEGRATION.md) for the integration sequence, technical boundaries and acceptance criteria.
