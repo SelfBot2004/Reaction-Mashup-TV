@@ -95,6 +95,11 @@ public final class ReactionPlayerSession {
         return muted;
     }
 
+    /** Current commentary gain, independent of the mute state. */
+    public float getVolume() {
+        return volume;
+    }
+
     /** Set commentary gain from 0.0 (silent) to 1.0 (normal player volume). */
     public void setVolume(float value) {
         ensureActive();
