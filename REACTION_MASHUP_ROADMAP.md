@@ -1,3 +1,7 @@
+# Project master specification
+
+For the consolidated record of approved product decisions, exclusions, device constraints and verified implementation status, see [PROJECT_MASTER_SPEC.md](PROJECT_MASTER_SPEC.md). Keep this file and the detailed design documents aligned with it.
+
 # Reaction Mashup TV
 
 Reaction Mashup TV is an independent project based on the open-source SmartTube Android TV client.
