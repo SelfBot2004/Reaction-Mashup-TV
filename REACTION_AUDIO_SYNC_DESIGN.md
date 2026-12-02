@@ -150,4 +150,9 @@ Fallback is part of the core design, not an afterthought. The system should choo
 
 ## Current implementation status
 
-The existing ReactionWallActivity is a UI preview only. It does not yet create video players, read media timestamps, synchronize streams, or mix audio. This document defines acceptance criteria for the playback implementation; it does not claim those systems are already working.
+The ReactionWallActivity remains a UI preview and is not yet connected to playback. Two playback foundation classes have now been added:
+
+- `ReactionPlayerSession` owns an independent ExoPlayer and PlayerView, starts muted, exposes per-reactor gain/mute, and can follow a supplied master position and offset. It uses a small bounded playback-rate correction for moderate drift and a seek for larger drift.
+- `ReactionPlaybackCoordinator` accepts the existing SmartTube `PlayerEngine` as the master, periodically synchronises registered reaction sessions, follows master play/pause/speed, and can be asked to resynchronise after a seek.
+
+These classes are not yet wired into ReactionWallActivity, do not discover or prepare reaction sources, and have not been compiled successfully or tested on a physical TV at the time of this update. The implementation also does not yet provide shared scheduled startup, measured offset confidence, speech detection/source separation, commentary mixing, output-latency calibration, decoder-capability scaling, or the full recovery state machine. This document remains the acceptance specification; the new classes are only the first playback-control foundation.
