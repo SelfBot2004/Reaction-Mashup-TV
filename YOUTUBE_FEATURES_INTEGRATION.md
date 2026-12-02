@@ -22,7 +22,7 @@ The current fork does not yet contain a verified decoded-audio analysis stage or
 
 ## 4. Automatic chapter generation
 
-Automatic chapters need a processing pipeline that can use permitted video transcripts and/or audio/visual scene analysis. Generate candidate boundaries and concise titles, remove near-duplicates, enforce minimum/maximum chapter lengths, and attach confidence scores. Let creators edit, regenerate or disable the result. Keep generated chapters distinct from creator-authored and community-approved chapters.
+Automatic chapters need a processing pipeline that can use permitted video transcripts and/or audio/visual scene analysis. Generate candidate boundaries and concise titles, remove near-duplicates, enforce minimum/maximum chapter lengths, and attach confidence scores. Let creators edit, regenerate or disable the result. Keep generated chapters distinct from creator-authored chapters.
 
 The app currently has no verified on-device or server-side chapter-generation pipeline. Do not claim that arbitrary YouTube videos can be analysed from the existing player stream. First build a provider interface and test on user-owned or properly licensed media, then connect a compliant transcript/analysis service if available.
 
@@ -31,12 +31,12 @@ The app currently has no verified on-device or server-side chapter-generation pi
 1. Finish the equaliser player controls and persistence; validate audio-session attachment on the target TV.
 2. Wire timestamp bookmark creation into playback and build the bookmark library with seek-to-time.
 3. Add a volume-analysis prototype on local/licensed media; measure loudness stability and ensure the original soundtrack remains protected.
-6. Add automatic chapter generation only after the transcript/media analysis source and creator edit/disable controls are working.
+4. Add automatic chapter generation only after the transcript/media analysis source and creator edit/disable controls are working.
 
 ## Acceptance criteria
 
 - Every new control is optional and disabled or neutral by default.
 - Audio failures never stop or corrupt normal playback.
 - Bookmarks survive app restarts and remain local unless the user explicitly exports them.
-- Chapter sources are visibly labelled: creator, community-approved, viewer draft or automatically generated.
-- - No unsupported YouTube stream extraction, transcript access or creator-account permissions are assumed.
+- Chapter sources are visibly labelled: creator-authored or automatically generated.
+- No unsupported YouTube stream extraction, transcript access or creator-account permissions are assumed.
