@@ -3,6 +3,11 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.wall;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.widget.ImageView;
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -47,6 +52,7 @@ public class ReactionWallActivity extends Activity {
     private int reactorCount = 4;
     private int selectedReactor = 1;
     private ReactionPlaybackCoordinator playbackCoordinator;
+    private DebugLogShareServer debugLogServer;
     private final Map<Integer, ReactionPlayerSession> reactionSessions = new HashMap<>();
     private final Map<Integer, ReactionMediaSourceResolver> sourceResolvers = new HashMap<>();
     private final Map<Integer, LinearLayout> reactorTiles = new HashMap<>();
@@ -73,6 +79,12 @@ public class ReactionWallActivity extends Activity {
         header.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = text("REACTION MASHUP TV", 18, Color.WHITE, true);
         header.addView(title, new LinearLayout.LayoutParams(0, dp(32), 1));
+        TextView exportLog = text("DEBUG LOG / QR", 10, ACCENT, true);
+        exportLog.setFocusable(true);
+        exportLog.setClickable(true);
+        exportLog.setPadding(dp(10), dp(4), dp(10), dp(4));
+        exportLog.setOnClickListener(v -> showDebugLogQr());
+        header.addView(exportLog);
         header.addView(text("UP TO 16 REACTORS", 11, ACCENT, true));
         root.addView(header);
 
@@ -144,6 +156,9 @@ public class ReactionWallActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(26)));
 
         setContentView(root);
+        ReactionDebugLog.add("Reaction wall opened; Android " + android.os.Build.VERSION.RELEASE
+                + " (SDK " + android.os.Build.VERSION.SDK_INT + "); device="
+                + android.os.Build.MODEL);
         setReactorCount(reactorCount);
 
         // Reuse SmartTube's existing playback timeline; do not create a second
@@ -152,6 +167,66 @@ public class ReactionWallActivity extends Activity {
         if (masterPlayer != null && masterPlayer.containsMedia()) {
             playbackCoordinator = new ReactionPlaybackCoordinator(masterPlayer);
             status.setText("MASTER TIMELINE CONNECTED • reactions start muted");
+        }
+    }
+
+
+    private void showDebugLogQr() {
+        try {
+            if (debugLogServer != null) debugLogServer.stop();
+            ReactionDebugLog.add("Debug log QR requested");
+            debugLogServer = DebugLogShareServer.start();
+            BitMatrix matrix = new QRCodeWriter().encode(
+                    debugLogServer.getUrl(), BarcodeFormat.QR_CODE, 420, 420);
+            Bitmap bitmap = Bitmap.createBitmap(420, 420, Bitmap.Config.RGB_565);
+            for (int y = 0; y < 420; y++) {
+                for (int x = 0; x < 420; x++) {
+                    bitmap.setPixel(x, y, matrix.get(x, y) ? Color.BLACK : Color.WHITE);
+                }
+            }
+
+            LinearLayout content = new LinearLayout(this);
+            content.setOrientation(LinearLayout.VERTICAL);
+            content.setGravity(Gravity.CENTER);
+            content.setPadding(dp(16), dp(8), dp(16), dp(8));
+            ImageView qr = new ImageView(this);
+            qr.setImageBitmap(bitmap);
+            qr.setAdjustViewBounds(true);
+            content.addView(qr, new LinearLayout.LayoutParams(dp(280), dp(280)));
+            TextView instructions = text(
+                    "Scan with your phone while it is on the same Wi-Fi network. "
+                            + "The debug.txt download starts in your browser. "
+                            + "This one-use link expires after 2 minutes.",
+                    13, Color.WHITE, false);
+            instructions.setPadding(0, dp(10), 0, 0);
+            content.addView(instructions);
+
+            AlertDialog dialog = new AlertDialog.Builder(this)
+                    .setTitle("Download diagnostic log")
+                    .setView(content)
+                    .setPositiveButton("Close", (d, which) -> {
+                        if (debugLogServer != null) {
+                            debugLogServer.stop();
+                            debugLogServer = null;
+                        }
+                    })
+                    .create();
+            dialog.setOnDismissListener(d -> {
+                if (debugLogServer != null) {
+                    debugLogServer.stop();
+                    debugLogServer = null;
+                }
+            });
+            dialog.show();
+        } catch (Exception error) {
+            ReactionDebugLog.add("Could not start debug log sharing: "
+                    + error.getClass().getSimpleName() + ": " + error.getMessage());
+            new AlertDialog.Builder(this)
+                    .setTitle("Debug log sharing unavailable")
+                    .setMessage(error.getMessage() == null
+                            ? "Could not start the local download server." : error.getMessage())
+                    .setPositiveButton("OK", null)
+                    .show();
         }
     }
 
@@ -332,6 +407,7 @@ public class ReactionWallActivity extends Activity {
                 }
                 status.setText("Reaction " + reactorNumber
                         + " loaded • muted • synchronised to original");
+                ReactionDebugLog.add("Reaction " + reactorNumber + " source resolved and player prepared");
                 resolver.release();
                 sourceResolvers.remove(reactorNumber);
             }
@@ -343,6 +419,8 @@ public class ReactionWallActivity extends Activity {
                 sourceResolvers.remove(reactorNumber);
                 status.setText("Reaction " + reactorNumber + " failed: "
                         + (message == null ? "unknown error" : message));
+                ReactionDebugLog.add("Reaction " + reactorNumber + " resolver error: " + message
+                        + (error == null ? "" : " (" + error.getClass().getSimpleName() + ": " + error.getMessage() + ")"));
             }
         });
     }
@@ -462,6 +540,10 @@ public class ReactionWallActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (debugLogServer != null) {
+            debugLogServer.stop();
+            debugLogServer = null;
+        }
         for (ReactionMediaSourceResolver resolver : sourceResolvers.values()) {
             resolver.release();
         }
