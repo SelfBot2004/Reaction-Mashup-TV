@@ -47,8 +47,8 @@ public class ReactionWallActivity extends Activity {
 
     // TEMPORARY TEST PRESET: remove after the first two-reactor device trial.
     private static final String[] TRIAL_REACTION_IDS = {
-            "-8wUakAFIcw", // Ovela - 24K Magic reaction
-            "3yA_1H9XLrU"  // Zach Campbell - 24K Magic reaction
+             "gql_6KSyF-8", // MilaAndLinasWay - two-woman 24K Magic reaction
+            "Nl_P6V4nh8A"  // SHAY - 24K Magic reaction
     };
 
     private LinearLayout root;
