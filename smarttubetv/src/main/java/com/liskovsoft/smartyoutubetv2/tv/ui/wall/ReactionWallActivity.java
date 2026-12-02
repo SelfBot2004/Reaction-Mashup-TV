@@ -129,6 +129,7 @@ public class ReactionWallActivity extends Activity {
         masterWallView.setResizeMode(com.google.android.exoplayer2.ui.AspectRatioFrameLayout.RESIZE_MODE_FIT);
         masterWallView.setFocusable(false);
         if (masterExoPlayer != null) {
+            if (originalMasterView != null) originalMasterView.setPlayer(null);
             masterWallView.setPlayer(masterExoPlayer);
             masterWallView.setKeepScreenOn(true);
             masterTile.addView(masterWallView, new LinearLayout.LayoutParams(
