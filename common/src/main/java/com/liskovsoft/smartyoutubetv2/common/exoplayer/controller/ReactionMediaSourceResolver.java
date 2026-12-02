@@ -29,6 +29,7 @@ public final class ReactionMediaSourceResolver {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ExoMediaSourceFactory mediaSourceFactory;
     private Disposable activeRequest;
+    private int requestGeneration;
     private boolean released;
 
     public ReactionMediaSourceResolver(Context context) {
@@ -53,40 +54,41 @@ public final class ReactionMediaSourceResolver {
         }
 
         cancelRequest();
+        final int generation = ++requestGeneration;
 
         ServiceManager service = YouTubeServiceManager.instance();
         activeRequest = service.getMediaItemService()
                 .getFormatInfoObserve(videoId.trim())
-                .subscribe(formatInfo -> handleFormatInfo(formatInfo, callback),
-                        error -> postError(callback, "Unable to resolve reaction video", error));
+                .subscribe(formatInfo -> handleFormatInfo(formatInfo, callback, generation),
+                        error -> postError(callback, "Unable to resolve reaction video", error, generation));
     }
 
-    private void handleFormatInfo(MediaItemFormatInfo formatInfo, Callback callback) {
-        if (released) {
+    private void handleFormatInfo(MediaItemFormatInfo formatInfo, Callback callback, int generation) {
+        if (released || generation != requestGeneration) {
             return;
         }
         if (formatInfo == null) {
-            postError(callback, "The video service returned no format information", null);
+            postError(callback, "The video service returned no format information", null, generation);
             return;
         }
         if (formatInfo.isUnplayable()) {
-            postError(callback, formatInfo.getPlayabilityReason(), null);
+            postError(callback, formatInfo.getPlayabilityReason(), null, generation);
             return;
         }
 
         try {
             MediaSource source = createMediaSource(formatInfo);
             if (source == null) {
-                postError(callback, "No supported playback format was returned", null);
+                postError(callback, "No supported playback format was returned", null, generation);
                 return;
             }
             mainHandler.post(() -> {
-                if (!released) {
+                if (!released && generation == requestGeneration) {
                     callback.onResolved(source);
                 }
             });
         } catch (Throwable error) {
-            postError(callback, "Could not create the reaction media source", error);
+            postError(callback, "Could not create the reaction media source", error, generation);
         }
     }
 
@@ -115,17 +117,22 @@ public final class ReactionMediaSourceResolver {
     }
 
     private void postError(Callback callback, String message, Throwable error) {
+        postError(callback, message, error, requestGeneration);
+    }
+
+    private void postError(Callback callback, String message, Throwable error, int generation) {
         if (callback == null) {
             return;
         }
         mainHandler.post(() -> {
-            if (!released) {
+            if (!released && generation == requestGeneration) {
                 callback.onError(message, error);
             }
         });
     }
 
     public void cancelRequest() {
+        requestGeneration++;
         if (activeRequest != null) {
             activeRequest.dispose();
             activeRequest = null;
