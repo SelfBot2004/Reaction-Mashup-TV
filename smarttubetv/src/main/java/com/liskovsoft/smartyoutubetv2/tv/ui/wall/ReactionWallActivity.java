@@ -697,7 +697,10 @@ public class ReactionWallActivity extends Activity {
         heading.setEllipsize(TextUtils.TruncateAt.END);
         tile.addView(heading, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(20)));
-        TextView stateLabel = text("BUFFERING", 8, Color.rgb(111, 188, 143), true);
+        TextView stateLabel = text(
+                failedReactors.contains(reactorNumber) ? "FAILED"
+                        : getPlaybackStateLabel(session.getPlaybackState(), session.isPlaying()),
+                8, Color.rgb(111, 188, 143), true);
         stateLabel.setSingleLine(true);
         tile.addView(stateLabel, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(16)));

@@ -118,6 +118,10 @@ public final class ReactionPlayerSession {
         return !released && player.getPlaybackState() == Player.STATE_READY;
     }
 
+    public boolean isPlaying() {
+        return !released && player.getPlayWhenReady();
+    }
+
     public void setListener(Listener listener) {
         ensureActive();
         this.listener = listener;
