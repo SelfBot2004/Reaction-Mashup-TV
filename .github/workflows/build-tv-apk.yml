@@ -49,7 +49,7 @@ jobs:
       - name: Run reaction sync unit tests
         run: |
           chmod +x ./gradlew
-          ./gradlew :common:testStstableDebugUnitTest --tests com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionSyncPolicyTest --stacktrace
+          ./gradlew :common:testStstableDebugUnitTest --tests com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionSyncPolicyTest --tests com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionVideoIdParserTest --stacktrace
 
       - name: Run Android TV lint
         run: |
