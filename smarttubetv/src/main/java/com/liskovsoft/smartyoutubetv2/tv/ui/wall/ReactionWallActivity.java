@@ -8,7 +8,6 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
-import android.widget.GridLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -28,7 +27,7 @@ public class ReactionWallActivity extends Activity {
     private LinearLayout root;
     private TextView countLabel;
     private TextView status;
-    private GridLayout reactorGrid;
+    private LinearLayout reactorGrid;
     private int reactorCount = 4;
     private int selectedReactor = 1;
 
@@ -110,8 +109,8 @@ public class ReactionWallActivity extends Activity {
         controlParams.topMargin = dp(4);
         root.addView(controls, controlParams);
 
-        reactorGrid = new GridLayout(this);
-        reactorGrid.setUseDefaultMargins(false);
+        reactorGrid = new LinearLayout(this);
+        reactorGrid.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams gridParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
         gridParams.topMargin = dp(2);
@@ -135,24 +134,40 @@ public class ReactionWallActivity extends Activity {
                 : reactorCount <= 9 ? 3 : 4;
         int rows = (reactorCount + columns - 1) / columns;
         reactorGrid.removeAllViews();
-        reactorGrid.setColumnCount(columns);
-        reactorGrid.setRowCount(rows);
 
-        for (int i = 1; i <= reactorCount; i++) {
-            addReactorTile(i, (i - 1) / columns, (i - 1) % columns,
-                    columns, rows);
+        int nextReactor = 1;
+        for (int rowIndex = 0; rowIndex < rows; rowIndex++) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams rowParams = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+            reactorGrid.addView(row, rowParams);
+
+            for (int columnIndex = 0; columnIndex < columns; columnIndex++) {
+                if (nextReactor <= reactorCount) {
+                    addReactorTile(nextReactor, row, columns);
+                    nextReactor++;
+                } else {
+                    View emptyCell = new View(this);
+                    row.addView(emptyCell, new LinearLayout.LayoutParams(0,
+                            LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+                }
+            }
         }
         status.setText("PREVIEW ONLY • " + reactorCount + " reactor"
                 + (reactorCount == 1 ? "" : "s") + " • maximum 16");
         if (reactorGrid.getChildCount() > 0) {
-            int focusIndex = Math.min(selectedReactor - 1,
-                    reactorGrid.getChildCount() - 1);
-            reactorGrid.getChildAt(Math.max(0, focusIndex)).requestFocus();
+            int focusIndex = Math.max(0, Math.min(selectedReactor - 1,
+                    reactorCount - 1));
+            int focusRow = focusIndex / columns;
+            int focusColumn = focusIndex % columns;
+            LinearLayout row = (LinearLayout) reactorGrid.getChildAt(focusRow);
+            row.getChildAt(focusColumn).requestFocus();
         }
     }
 
-    private void addReactorTile(int number, int row, int column,
-                                int columns, int rows) {
+    private void addReactorTile(int number, LinearLayout row, int columns) {
         LinearLayout tile = new LinearLayout(this);
         tile.setOrientation(LinearLayout.VERTICAL);
         tile.setGravity(Gravity.CENTER);
@@ -188,13 +203,10 @@ public class ReactionWallActivity extends Activity {
                     + " selected • source selection will be connected next");
         });
 
-        GridLayout.LayoutParams params = new GridLayout.LayoutParams(
-                GridLayout.spec(row, 1, 1f),
-                GridLayout.spec(column, 1, 1f));
-        params.width = 0;
-        params.height = 0;
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                0, LinearLayout.LayoutParams.MATCH_PARENT, 1f);
         params.setMargins(dp(3), dp(3), dp(3), dp(3));
-        reactorGrid.addView(tile, params);
+        row.addView(tile, params);
     }
 
     private TextView control(String value) {
