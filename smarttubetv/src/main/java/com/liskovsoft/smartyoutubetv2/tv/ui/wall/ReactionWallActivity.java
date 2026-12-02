@@ -77,6 +77,8 @@ public class ReactionWallActivity extends Activity {
     private TextView selectedAudioLabel;
     private TextView selectedMuteButton;
     private final Map<Integer, Long> reactionOffsets = new HashMap<>();
+    private final Map<Integer, Float> reactionVolumes = new HashMap<>();
+    private final Map<Integer, Boolean> reactionMuted = new HashMap<>();
     private final Map<Integer, String> reactionVideoIds = new HashMap<>();
     private final Map<Integer, ReactionPlayerSession> reactionSessions = new HashMap<>();
     private final Map<Integer, ReactionMediaSourceResolver> sourceResolvers = new HashMap<>();
@@ -491,6 +493,8 @@ public class ReactionWallActivity extends Activity {
                 return true;
             }
             session.setMuted(!session.isMuted());
+            reactionMuted.put(number, session.isMuted());
+            saveWallState();
             refreshSelectedAudioControls();
             status.setText("Reactor " + number + " audio "
                     + (session.isMuted() ? "muted" : "enabled"));
@@ -579,6 +583,7 @@ public class ReactionWallActivity extends Activity {
         removeReaction(reactorNumber);
         if (savedOffset != null) reactionOffsets.put(reactorNumber, savedOffset);
         reactionVideoIds.put(reactorNumber, videoId);
+        saveWallState();
         status.setText("Resolving reaction " + reactorNumber + "…");
         showTileMessage(reactorNumber, "RESOLVING…");
         final ReactionMediaSourceResolver resolver;
@@ -586,6 +591,7 @@ public class ReactionWallActivity extends Activity {
             resolver = new ReactionMediaSourceResolver(this);
         } catch (RuntimeException error) {
             reactionVideoIds.remove(reactorNumber);
+            saveWallState();
             showTileMessage(reactorNumber, "LOAD FAILED • SELECT TO RETRY");
             status.setText("Could not create the reaction resolver");
             ReactionDebugLog.add("Reaction " + reactorNumber + " resolver creation failed: "
@@ -606,6 +612,7 @@ public class ReactionWallActivity extends Activity {
                     session = new ReactionPlayerSession(ReactionWallActivity.this);
                 } catch (RuntimeException error) {
                     reactionVideoIds.remove(reactorNumber);
+                    saveWallState();
                     resolver.release();
                     sourceResolvers.remove(reactorNumber);
                     showTileMessage(reactorNumber, "PLAYER FAILED • SELECT TO RETRY");
@@ -650,7 +657,12 @@ public class ReactionWallActivity extends Activity {
                 });
                 try {
                     session.prepare(source);
-                    session.setMuted(true);
+                    float savedVolume = reactionVolumes.containsKey(reactorNumber)
+                            ? reactionVolumes.get(reactorNumber) : 1.0f;
+                    boolean savedMuted = !reactionMuted.containsKey(reactorNumber)
+                            || reactionMuted.get(reactorNumber);
+                    session.setVolume(savedVolume);
+                    session.setMuted(savedMuted);
                     reactionSessions.put(reactorNumber, session);
                     LinearLayout tile = reactorTiles.get(reactorNumber);
                     if (tile != null) attachSessionView(reactorNumber, tile);
@@ -668,6 +680,7 @@ public class ReactionWallActivity extends Activity {
                 } catch (RuntimeException error) {
                     reactionSessions.remove(reactorNumber);
                     reactionVideoIds.remove(reactorNumber);
+                    saveWallState();
                     reactorStateLabels.remove(reactorNumber);
                     session.release();
                     showTileMessage(reactorNumber, "PLAYER FAILED • SELECT TO RETRY");
@@ -688,6 +701,7 @@ public class ReactionWallActivity extends Activity {
                 resolver.release();
                 sourceResolvers.remove(reactorNumber);
                 reactionVideoIds.remove(reactorNumber);
+                saveWallState();
                 showTileMessage(reactorNumber, "LOAD FAILED • SELECT TO RETRY");
                 status.setText("Reaction " + reactorNumber + " failed: "
                         + (message == null ? "unknown error" : message));
@@ -772,6 +786,8 @@ public class ReactionWallActivity extends Activity {
             return;
         }
         session.setVolume(session.getVolume() + delta);
+        reactionVolumes.put(selectedReactor, session.getVolume());
+        saveWallState();
         refreshSelectedAudioControls();
         status.setText("Reactor " + selectedReactor + " volume "
                 + Math.round(session.getVolume() * 100) + "%");
@@ -784,6 +800,8 @@ public class ReactionWallActivity extends Activity {
             return;
         }
         session.setMuted(!session.isMuted());
+        reactionMuted.put(selectedReactor, session.isMuted());
+        saveWallState();
         refreshSelectedAudioControls();
         status.setText("Reactor " + selectedReactor + " audio "
                 + (session.isMuted() ? "muted" : "enabled"));
@@ -880,6 +898,12 @@ public class ReactionWallActivity extends Activity {
             Long offset = reactionOffsets.get(i);
             if (offset == null) editor.remove("offset_" + i);
             else editor.putLong("offset_" + i, offset);
+            Float volume = reactionVolumes.get(i);
+            if (volume == null) editor.remove("volume_" + i);
+            else editor.putFloat("volume_" + i, volume);
+            Boolean muted = reactionMuted.get(i);
+            if (muted == null) editor.remove("muted_" + i);
+            else editor.putBoolean("muted_" + i, muted);
         }
         editor.apply();
     }
@@ -895,6 +919,13 @@ public class ReactionWallActivity extends Activity {
             if (id != null && !id.isEmpty()) reactionVideoIds.put(i, id);
             long offset = prefs.getLong("offset_" + i, 0L);
             if (offset != 0L) reactionOffsets.put(i, offset);
+            float volume = prefs.getFloat("volume_" + i, 1.0f);
+            if (!Float.isNaN(volume) && !Float.isInfinite(volume)) {
+                reactionVolumes.put(i, Math.max(0.0f, Math.min(1.0f, volume)));
+            }
+            if (prefs.contains("muted_" + i)) {
+                reactionMuted.put(i, prefs.getBoolean("muted_" + i, true));
+            }
         }
     }
 
