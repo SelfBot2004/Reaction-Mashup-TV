@@ -11,6 +11,10 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.PlaybackPresenter;
+import com.liskovsoft.smartyoutubetv2.common.app.views.PlaybackView;
+import com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionPlaybackCoordinator;
+
 /**
  * Dynamic Reaction Mashup wall preview.
  *
@@ -30,6 +34,7 @@ public class ReactionWallActivity extends Activity {
     private LinearLayout reactorGrid;
     private int reactorCount = 4;
     private int selectedReactor = 1;
+    private ReactionPlaybackCoordinator playbackCoordinator;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -125,6 +130,14 @@ public class ReactionWallActivity extends Activity {
 
         setContentView(root);
         setReactorCount(reactorCount);
+
+        // Reuse SmartTube's existing playback timeline; do not create a second
+        // copy of the original video or replace its player.
+        PlaybackView masterPlayer = PlaybackPresenter.getCurrentPlayerView();
+        if (masterPlayer != null && masterPlayer.containsMedia()) {
+            playbackCoordinator = new ReactionPlaybackCoordinator(masterPlayer);
+            status.setText("MASTER TIMELINE CONNECTED • reaction sources not connected yet");
+        }
     }
 
     private void setReactorCount(int count) {
@@ -223,6 +236,31 @@ public class ReactionWallActivity extends Activity {
         view.setMinWidth(dp(38));
         view.setMinHeight(dp(32));
         return view;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (playbackCoordinator != null) {
+            playbackCoordinator.start();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        if (playbackCoordinator != null) {
+            playbackCoordinator.stop();
+        }
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (playbackCoordinator != null) {
+            playbackCoordinator.release();
+            playbackCoordinator = null;
+        }
+        super.onDestroy();
     }
 
     @Override
