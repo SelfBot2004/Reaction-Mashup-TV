@@ -18,5 +18,4 @@ instrumentation=$(adb -s "$serial" shell pm list instrumentation | tr -d '\r')
 grep -Fqx "instrumentation:$component (target=$package)" <<<"$instrumentation"
 result=$(timeout 60 adb -s "$serial" shell am instrument -w -r "$component" | tr -d '\r')
 printf '%s\n' "$result"
-grep -Fxq 'REACTION_WALL_LOCAL_FIXTURE_PASS' <<<"$result"
-grep -Fxq 'INSTRUMENTATION_CODE: -1' <<<"$result"
+python3 scripts/qa/verify_reaction_fixture_receipt.py <<<"$result"
