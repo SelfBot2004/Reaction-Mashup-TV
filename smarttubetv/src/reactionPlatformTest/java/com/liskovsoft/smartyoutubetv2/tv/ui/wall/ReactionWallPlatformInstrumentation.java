@@ -3,12 +3,13 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.wall;
 import android.app.Activity;
 import android.app.Instrumentation;
 import android.content.Context;
-import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.KeyEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import com.google.android.exoplayer2.ExoPlaybackException;
 import com.google.android.exoplayer2.SimpleExoPlayer;
@@ -18,6 +19,8 @@ import com.google.android.exoplayer2.ui.PlayerView;
 import com.google.android.exoplayer2.upstream.DefaultDataSourceFactory;
 import com.google.android.exoplayer2.video.VideoListener;
 import com.liskovsoft.smartyoutubetv2.common.app.models.playback.manager.PlayerEngine;
+import com.liskovsoft.smartyoutubetv2.common.app.models.data.Video;
+import com.liskovsoft.smartyoutubetv2.common.app.presenters.dialogs.menu.providers.ReactionWallMenuProvider;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionPlaybackCoordinator;
 import com.liskovsoft.smartyoutubetv2.common.exoplayer.controller.ReactionPlayerSession;
 
@@ -60,9 +63,21 @@ public final class ReactionWallPlatformInstrumentation extends Instrumentation {
         File mainFile = asset(instrumentation, dir, "master.mp4");
         File goodFile = asset(instrumentation, dir, "healthy-reactor.mp4");
         File badFile = asset(instrumentation, dir, "malformed-reactor.mp4");
-        Intent launch = new Intent(target, ReactionWallActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        ReactionWallActivity wall = (ReactionWallActivity) instrumentation.startActivitySync(launch);
+        Video localOriginal = Video.from("Aa0Bb1Cc2Dd");
+        localOriginal.title = "Local Wall original";
+        Instrumentation.ActivityMonitor monitor = instrumentation.addMonitor(
+                ReactionWallActivity.class.getName(), null, false);
+        instrumentation.runOnMainSync(() ->
+                new ReactionWallMenuProvider(target, 0).onClicked(localOriginal, null));
+        Activity launched = instrumentation.waitForMonitorWithTimeout(monitor, 10_000);
+        require("Reaction Wall menu action did not launch its Activity", launched instanceof ReactionWallActivity);
+        ReactionWallActivity wall = (ReactionWallActivity) launched;
+        await(instrumentation, 5_000, "menu supplies original title and ID", () -> {
+            LinearLayout originalTile = field(wall, "masterTile");
+            TextView title = (TextView) originalTile.getChildAt(originalTile.getChildCount() - 1);
+            return "Local Wall original".contentEquals(title.getText())
+                    && "Aa0Bb1Cc2Dd".equals(wall.getIntent().getStringExtra("reaction_wall_video_id"));
+        });
         AtomicBoolean mainFrame = new AtomicBoolean();
         AtomicBoolean goodFrame = new AtomicBoolean();
         AtomicBoolean badError = new AtomicBoolean();
@@ -125,6 +140,28 @@ public final class ReactionWallPlatformInstrumentation extends Instrumentation {
             });
             await(instrumentation, 5_000, "both healthy positions advance after the error", () -> sessions[0].getPositionMs() >= initial[0] + 750
                     && sessions[1].getPositionMs() >= initial[1] + 750);
+            // Use the activity's actual tile click and dialog buttons, not
+            // private removal calls, to prove the malformed slot is freed.
+            selectSlot(instrumentation, wall, 2);
+            clickDialogButton(instrumentation, "Remove");
+            await(instrumentation, 5_000, "failed tile removal frees its slot and releases session", () -> {
+                Map<Integer, ReactionPlayerSession> active = field(wall, "reactionSessions");
+                Map<Integer, LinearLayout> tiles = field(wall, "reactorTiles");
+                LinearLayout tile = tiles.get(2);
+                return !active.containsKey(2) && active.get(1) == sessions[1]
+                        && sessions[2].getPositionMs() == -1
+                        && "ADD REACTION".contentEquals(((TextView) tile.getChildAt(1)).getText());
+            });
+            instrumentation.runOnMainSync(() -> {
+                initial[0] = sessions[0].getPositionMs();
+                initial[1] = sessions[1].getPositionMs();
+            });
+            await(instrumentation, 5_000, "both healthy timelines remain active after removal",
+                    () -> sessions[0].getPositionMs() >= initial[0] + 500
+                            && sessions[1].getPositionMs() >= initial[1] + 500);
+            selectSlot(instrumentation, wall, 2);
+            clickDialogButton(instrumentation, "Cancel");
+            instrumentation.waitForIdleSync();
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
             await(instrumentation, 5_000, "Back closes Wall", wall::isDestroyed);
         } finally {
@@ -137,6 +174,31 @@ public final class ReactionWallPlatformInstrumentation extends Instrumentation {
             for (File fixture : new File[] {mainFile, goodFile, badFile}) fixture.delete();
             dir.delete();
         }
+    }
+
+    private static void selectSlot(Instrumentation instrumentation, ReactionWallActivity wall, int number) {
+        instrumentation.runOnMainSync(() -> {
+            Map<Integer, LinearLayout> tiles = field(wall, "reactorTiles");
+            require("Reactor tile is not focusable", tiles.get(number).requestFocus());
+        });
+        instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_DPAD_CENTER);
+    }
+
+    private static void clickDialogButton(Instrumentation instrumentation, String label) {
+        long deadline = SystemClock.uptimeMillis() + 5_000;
+        do {
+            AccessibilityNodeInfo root = instrumentation.getUiAutomation().getRootInActiveWindow();
+            if (root != null) {
+                for (AccessibilityNodeInfo item : root.findAccessibilityNodeInfosByText(label)) {
+                    CharSequence actual = item.getText();
+                    if (actual != null && label.equalsIgnoreCase(actual.toString()) && item.isEnabled()
+                            && item.isClickable() && item.isVisibleToUser()
+                            && item.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return;
+                }
+            }
+            SystemClock.sleep(75);
+        } while (SystemClock.uptimeMillis() < deadline);
+        throw new AssertionError("Reaction dialog button not reachable: " + label);
     }
 
     private interface Probe { boolean reached(); }
