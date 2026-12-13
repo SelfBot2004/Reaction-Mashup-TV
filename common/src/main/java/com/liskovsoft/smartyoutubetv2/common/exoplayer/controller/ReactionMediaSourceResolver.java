@@ -11,8 +11,9 @@ import com.liskovsoft.smartyoutubetv2.common.exoplayer.ExoMediaSourceFactory;
 import com.liskovsoft.youtubeapi.service.YouTubeServiceManager;
 
 import io.reactivex.disposables.Disposable;
+import io.reactivex.schedulers.Schedulers;
 
-import java.util.concurrent.TimeUnit;
+import java.util.NoSuchElementException;
 
 /**
  * Resolves a YouTube video ID into a MediaSource suitable for an independent
@@ -64,14 +65,16 @@ public final class ReactionMediaSourceResolver {
                 postError(callback, "YouTube media service is unavailable", null, generation);
                 return;
             }
-            activeRequest = service.getMediaItemService()
-                    .getFormatInfoObserve(videoId.trim())
-                    // Never leave a tile in a permanent loading state.
-                    .timeout(20, TimeUnit.SECONDS)
+            activeRequest = ReactionFormatRequest.firstFormat(
+                    service.getMediaItemService().getFormatInfoObserve(videoId.trim()),
+                    Schedulers.computation())
                     .subscribe(
                             formatInfo -> handleFormatInfo(formatInfo, callback, generation),
                             error -> postError(callback,
-                                    "Unable to resolve reaction video", error, generation));
+                                    error instanceof NoSuchElementException
+                                            ? "The video service returned no format information"
+                                            : "Unable to resolve reaction video",
+                                    error, generation));
         } catch (RuntimeException error) {
             postError(callback, "Could not start reaction video lookup", error, generation);
         }
