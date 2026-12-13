@@ -20,7 +20,7 @@ jobs:
       - name: Check out exact fixture candidate
         uses: actions/checkout@v4
         with:
-          ref: bd73f1bca3e062ce04464a53453076cda82d2f67
+          ref: 525c21ef4a2898a86baeb6e95455cef7314d88fc
           submodules: recursive
           persist-credentials: false
 
@@ -36,7 +36,7 @@ jobs:
 
       - name: Generate media exclusively in Android test assets
         run: |
-          test "$(git rev-parse HEAD)" = "bd73f1bca3e062ce04464a53453076cda82d2f67"
+          test "$(git rev-parse HEAD)" = "525c21ef4a2898a86baeb6e95455cef7314d88fc"
           if ! command -v ffmpeg >/dev/null; then
             sudo apt-get update -qq
             sudo apt-get install -y --no-install-recommends ffmpeg
@@ -67,7 +67,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      - name: Use the real Wall menu launch and remove the malformed tile while two local timelines advance
+      - name: Verify local playback recovery and separate modal and Wall Back actions
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
           api-level: 30
