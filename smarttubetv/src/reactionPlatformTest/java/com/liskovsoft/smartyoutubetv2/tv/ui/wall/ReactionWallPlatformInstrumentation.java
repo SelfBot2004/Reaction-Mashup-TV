@@ -2,12 +2,16 @@ package com.liskovsoft.smartyoutubetv2.tv.ui.wall;
 
 import android.app.Activity;
 import android.app.Instrumentation;
+import android.app.UiAutomation;
+import android.accessibilityservice.AccessibilityServiceInfo;
+import android.graphics.Rect;
 import android.content.Context;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityWindowInfo;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -159,11 +163,28 @@ public final class ReactionWallPlatformInstrumentation extends Instrumentation {
             await(instrumentation, 5_000, "both healthy timelines remain active after removal",
                     () -> sessions[0].getPositionMs() >= initial[0] + 500
                             && sessions[1].getPositionMs() >= initial[1] + 500);
+            UiAutomation ui = instrumentation.getUiAutomation();
+            AccessibilityServiceInfo uiInfo = ui.getServiceInfo();
+            uiInfo.flags |= AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS;
+            ui.setServiceInfo(uiInfo);
+
             selectSlot(instrumentation, wall, 2);
-            clickDialogButton(instrumentation, "Cancel");
-            instrumentation.waitForIdleSync();
+            awaitUi(5_000, "reopened Add reaction modal receives focus",
+                    () -> hasApplicationText(ui, "Add reaction 2"));
+            // Some emulator images bring up an IME for the URL field. Its
+            // Back is distinct from the dialog's Back; never count one as the other.
+            if (imeVisible(ui)) {
+                instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+                awaitUi(5_000, "Back hides IME but leaves Add reaction modal",
+                        () -> !imeVisible(ui) && hasApplicationText(ui, "Add reaction 2"));
+            }
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
-            await(instrumentation, 5_000, "Back closes Wall", wall::isDestroyed);
+            awaitUi(5_000, "first Wall Back dismisses Add reaction modal",
+                    () -> !hasApplicationText(ui, "Add reaction 2"));
+            await(instrumentation, 5_000, "Wall stays alive and regains focus after modal Back",
+                    () -> !wall.isFinishing() && !wall.isDestroyed() && wall.hasWindowFocus());
+            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+            await(instrumentation, 5_000, "second Wall Back closes the Activity", wall::isDestroyed);
         } finally {
             instrumentation.runOnMainSync(() -> {
                 if (!wall.isDestroyed()) wall.finish();
@@ -199,6 +220,40 @@ public final class ReactionWallPlatformInstrumentation extends Instrumentation {
             SystemClock.sleep(75);
         } while (SystemClock.uptimeMillis() < deadline);
         throw new AssertionError("Reaction dialog button not reachable: " + label);
+    }
+
+    private static boolean imeVisible(UiAutomation ui) {
+        for (AccessibilityWindowInfo window : ui.getWindows()) {
+            if (window.getType() != AccessibilityWindowInfo.TYPE_INPUT_METHOD) continue;
+            Rect bounds = new Rect();
+            window.getBoundsInScreen(bounds);
+            if (!bounds.isEmpty()) return true;
+        }
+        return false;
+    }
+
+    private static boolean hasApplicationText(UiAutomation ui, String label) {
+        for (AccessibilityWindowInfo window : ui.getWindows()) {
+            if (window.getType() != AccessibilityWindowInfo.TYPE_APPLICATION) continue;
+            AccessibilityNodeInfo root = window.getRoot();
+            if (root == null) continue;
+            for (AccessibilityNodeInfo node : root.findAccessibilityNodeInfosByText(label)) {
+                CharSequence actual = node.getText();
+                if (actual != null && label.contentEquals(actual) && node.isVisibleToUser()) return true;
+            }
+        }
+        return false;
+    }
+
+    // Accessibility snapshot calls stay on the instrumentation thread, not
+    // the application UI thread serving that snapshot.
+    private static void awaitUi(long timeoutMs, String checkpoint, Probe probe) {
+        long deadline = SystemClock.uptimeMillis() + timeoutMs;
+        do {
+            if (probe.reached()) return;
+            SystemClock.sleep(50);
+        } while (SystemClock.uptimeMillis() < deadline);
+        throw new AssertionError("Local Wall checkpoint timed out: " + checkpoint);
     }
 
     private interface Probe { boolean reached(); }
