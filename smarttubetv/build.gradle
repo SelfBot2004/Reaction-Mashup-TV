@@ -25,6 +25,9 @@ buildscript {
 
 apply plugin: 'com.android.application'
 
+// Opt-in to a test-only source set that uses framework Instrumentation instead of AndroidX.
+def reactionPlatformFixtureQa = project.hasProperty('reactionPlatformFixtureQa')
+
 def keystorePropertiesFile = rootProject.file("keystore.properties")
 def keystoreProperties = new Properties()
 if (keystorePropertiesFile.exists()) {
@@ -60,7 +63,9 @@ android {
         targetSdkVersion project.properties.targetSdkVersion
         versionCode 2477
         versionName "32.87"
-        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner(reactionPlatformFixtureQa
+                ? "com.liskovsoft.smartyoutubetv2.tv.ui.wall.ReactionWallPlatformInstrumentation"
+                : "androidx.test.runner.AndroidJUnitRunner")
         buildConfigField "long", "TIMESTAMP", System.currentTimeMillis() + "L"
 
         // More info: http://myhexaville.com/2017/03/10/android-multidex/
@@ -74,6 +79,10 @@ android {
         ndk {
             abiFilters 'armeabi-v7a', 'arm64-v8a'
         }
+    }
+
+    if (reactionPlatformFixtureQa) {
+        sourceSets.androidTest.java.setSrcDirs(["src/reactionPlatformTest/java"])
     }
 
     // https://stackoverflow.com/questions/37382057/android-apk-how-to-exclude-a-so-file-from-a-3rd-party-dependency-using-gradle
@@ -221,11 +230,13 @@ dependencies {
 
     testImplementation 'junit:junit:' + junitVersion
     testImplementation 'org.robolectric:robolectric:' + robolectricVersion
-    androidTestImplementation 'androidx.test.ext:junit:' + testXSupportVersion
-    androidTestImplementation 'androidx.test.ext:truth:' + testXSupportVersion
-    androidTestImplementation 'androidx.test:runner:' + testXSupportVersion
-    androidTestImplementation 'androidx.test:rules:' + testXSupportVersion
-    androidTestImplementation 'androidx.test.espresso:espresso-core:' + espressoVersion
+    if (!reactionPlatformFixtureQa) {
+        androidTestImplementation 'androidx.test.ext:junit:' + testXSupportVersion
+        androidTestImplementation 'androidx.test.ext:truth:' + testXSupportVersion
+        androidTestImplementation 'androidx.test:runner:' + testXSupportVersion
+        androidTestImplementation 'androidx.test:rules:' + testXSupportVersion
+        androidTestImplementation 'androidx.test.espresso:espresso-core:' + espressoVersion
+    }
 
     implementation project(':fragment-1.1.0')
     implementation project(':leanback-1.0.0')
