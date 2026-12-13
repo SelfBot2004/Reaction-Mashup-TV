@@ -1,0 +1,46 @@
+name: Verify reaction format candidate without release
+
+on:
+  push:
+    branches: [work/reaction-format-terminal]
+    paths: ['.github/workflows/reaction-format-build-only.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reaction-format-build-only
+  cancel-in-progress: true
+
+jobs:
+  verify-format-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Check out the exact tested application source
+        uses: actions/checkout@v4
+        with:
+          ref: ff2f39d937fd5466d7ca96f3a27aafec8c4f48a8
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Validate exact commit and test reaction format, sync and URL policy
+        run: |
+          test "$(git rev-parse HEAD)" = "ff2f39d937fd5466d7ca96f3a27aafec8c4f48a8"
+          chmod +x ./gradlew
+          ./gradlew :common:testStstableDebugUnitTest --tests '*ReactionFormatRequestTest' --tests '*ReactionSyncPolicyTest' --tests '*ReactionVideoIdParserTest' --stacktrace
+
+      - name: Compile the Android TV application
+        run: ./gradlew :smarttubetv:assembleStstableDebug --stacktrace
+
+      - name: Verify APK packaging without publishing
+        run: |
+          test "$(find smarttubetv/build/outputs/apk/ststable/debug -maxdepth 1 -type f -name '*.apk' | wc -l)" -ge 1
+          find smarttubetv/build/outputs/apk/ststable/debug -maxdepth 1 -type f -name '*.apk' -exec sha256sum {} +
