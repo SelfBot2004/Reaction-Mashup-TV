@@ -20,7 +20,7 @@ jobs:
       - name: Check out exact fixture candidate
         uses: actions/checkout@v4
         with:
-          ref: 3771c74c8f342cdbb5dc87169700ff1bcc950afd
+          ref: 002b6eed1331611a52bf5184271dfea73f8f4721
           submodules: recursive
           persist-credentials: false
 
@@ -36,7 +36,7 @@ jobs:
 
       - name: Generate media exclusively in Android test assets
         run: |
-          test "$(git rev-parse HEAD)" = "3771c74c8f342cdbb5dc87169700ff1bcc950afd"
+          test "$(git rev-parse HEAD)" = "002b6eed1331611a52bf5184271dfea73f8f4721"
           if ! command -v ffmpeg >/dev/null; then
             sudo apt-get update -qq
             sudo apt-get install -y --no-install-recommends ffmpeg
