@@ -179,19 +179,18 @@ public final class ReactionWallPlatformInstrumentation extends Instrumentation {
                         () -> !imeVisible(ui) && hasApplicationText(ui, "Add reaction 2"));
             }
             String beforeModalBack = modalWindowState(ui, "Add reaction 2");
-            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+            sendRemoteBack(ui);
             try {
                 awaitUi(5_000, "first Wall Back dismisses Add reaction modal",
                         () -> !hasApplicationText(ui, "Add reaction 2"));
             } catch (AssertionError error) {
                 throw new AssertionError(error.getMessage()
                         + "; before=" + beforeModalBack
-                        + "; after=" + modalWindowState(ui, "Add reaction 2")
-                        + "; differential=" + runModalBackDifferential(instrumentation, ui));
+                        + "; after=" + modalWindowState(ui, "Add reaction 2"));
             }
             await(instrumentation, 5_000, "Wall stays alive and regains focus after modal Back",
                     () -> !wall.isFinishing() && !wall.isDestroyed() && wall.hasWindowFocus());
-            instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+            sendRemoteBack(ui);
             await(instrumentation, 5_000, "second Wall Back closes the Activity", wall::isDestroyed);
         } finally {
             instrumentation.runOnMainSync(() -> {
@@ -230,41 +229,13 @@ public final class ReactionWallPlatformInstrumentation extends Instrumentation {
         throw new AssertionError("Reaction dialog button not reachable: " + label);
     }
 
-    // Run only after the original Back check fails, therefore this comparison
-    // cannot turn a failed Back assertion into a passing receipt.
-    private static String runModalBackDifferential(Instrumentation instrumentation,
-            UiAutomation ui) {
-        String label = "Add reaction 2";
-        String shellResult;
+    private static void sendRemoteBack(UiAutomation ui) {
         try (android.os.ParcelFileDescriptor.AutoCloseInputStream result =
                      new android.os.ParcelFileDescriptor.AutoCloseInputStream(
                              ui.executeShellCommand("input keyevent KEYCODE_BACK"))) {
-            // This fixed platform command has no output on success. Drain its
-            // pipe so the window check cannot race the command launch.
-            while (result.read() != -1) { /* do not log shell output */ }
-            shellResult = modalDismissalState(ui, label);
-        } catch (Exception error) {
-            shellResult = "command-error";
-        }
-        String cancelResult = "not-needed";
-        if (hasApplicationText(ui, label)) {
-            try {
-                clickDialogButton(instrumentation, "Cancel");
-                cancelResult = modalDismissalState(ui, label);
-            } catch (AssertionError error) {
-                cancelResult = "unreachable";
-            }
-        }
-        return "shell:" + shellResult + ",cancel:" + cancelResult
-                + ",final:" + modalWindowState(ui, label);
-    }
-
-    private static String modalDismissalState(UiAutomation ui, String label) {
-        try {
-            awaitUi(2_000, "diagnostic modal exit", () -> !hasApplicationText(ui, label));
-            return "dismissed";
-        } catch (AssertionError error) {
-            return "still-visible";
+            while (result.read() != -1) { /* drain until command exits */ }
+        } catch (java.io.IOException error) {
+            throw new AssertionError("Emulator remote Back command failed", error);
         }
     }
 
