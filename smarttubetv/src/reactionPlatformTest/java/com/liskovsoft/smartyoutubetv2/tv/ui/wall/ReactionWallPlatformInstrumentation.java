@@ -178,9 +178,16 @@ public final class ReactionWallPlatformInstrumentation extends Instrumentation {
                 awaitUi(5_000, "Back hides IME but leaves Add reaction modal",
                         () -> !imeVisible(ui) && hasApplicationText(ui, "Add reaction 2"));
             }
+            String beforeModalBack = modalWindowState(ui, "Add reaction 2");
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
-            awaitUi(5_000, "first Wall Back dismisses Add reaction modal",
-                    () -> !hasApplicationText(ui, "Add reaction 2"));
+            try {
+                awaitUi(5_000, "first Wall Back dismisses Add reaction modal",
+                        () -> !hasApplicationText(ui, "Add reaction 2"));
+            } catch (AssertionError error) {
+                throw new AssertionError(error.getMessage()
+                        + "; before=" + beforeModalBack
+                        + "; after=" + modalWindowState(ui, "Add reaction 2"));
+            }
             await(instrumentation, 5_000, "Wall stays alive and regains focus after modal Back",
                     () -> !wall.isFinishing() && !wall.isDestroyed() && wall.hasWindowFocus());
             instrumentation.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
@@ -220,6 +227,41 @@ public final class ReactionWallPlatformInstrumentation extends Instrumentation {
             SystemClock.sleep(75);
         } while (SystemClock.uptimeMillis() < deadline);
         throw new AssertionError("Reaction dialog button not reachable: " + label);
+    }
+
+    // Report only bounded window-type/focus bits from this offline fixture.
+    // Never copy window titles, node text, URLs, or input into CI logs.
+    private static String modalWindowState(UiAutomation ui, String label) {
+        int applicationWindows = 0;
+        int focusedApplications = 0;
+        int imeWindows = 0;
+        int focusedIme = 0;
+        boolean titleVisible = false;
+        boolean titleWindowFocused = false;
+        boolean titleWindowActive = false;
+        for (AccessibilityWindowInfo window : ui.getWindows()) {
+            int type = window.getType();
+            if (type == AccessibilityWindowInfo.TYPE_INPUT_METHOD) {
+                imeWindows++;
+                if (window.isFocused()) focusedIme++;
+            } else if (type == AccessibilityWindowInfo.TYPE_APPLICATION) {
+                applicationWindows++;
+                if (window.isFocused()) focusedApplications++;
+                AccessibilityNodeInfo root = window.getRoot();
+                if (root == null) continue;
+                for (AccessibilityNodeInfo node : root.findAccessibilityNodeInfosByText(label)) {
+                    if (node.getText() != null && label.contentEquals(node.getText())
+                            && node.isVisibleToUser()) {
+                        titleVisible = true;
+                        titleWindowFocused |= window.isFocused();
+                        titleWindowActive |= window.isActive();
+                    }
+                }
+            }
+        }
+        return "app=" + applicationWindows + "/" + focusedApplications
+                + ",ime=" + imeWindows + "/" + focusedIme + ",modal=" + titleVisible
+                + "/" + titleWindowFocused + "/" + titleWindowActive;
     }
 
     private static boolean imeVisible(UiAutomation ui) {
