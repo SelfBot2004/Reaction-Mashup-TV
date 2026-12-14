@@ -186,7 +186,8 @@ public final class ReactionWallPlatformInstrumentation extends Instrumentation {
             } catch (AssertionError error) {
                 throw new AssertionError(error.getMessage()
                         + "; before=" + beforeModalBack
-                        + "; after=" + modalWindowState(ui, "Add reaction 2"));
+                        + "; after=" + modalWindowState(ui, "Add reaction 2")
+                        + "; differential=" + runModalBackDifferential(instrumentation, ui));
             }
             await(instrumentation, 5_000, "Wall stays alive and regains focus after modal Back",
                     () -> !wall.isFinishing() && !wall.isDestroyed() && wall.hasWindowFocus());
@@ -227,6 +228,44 @@ public final class ReactionWallPlatformInstrumentation extends Instrumentation {
             SystemClock.sleep(75);
         } while (SystemClock.uptimeMillis() < deadline);
         throw new AssertionError("Reaction dialog button not reachable: " + label);
+    }
+
+    // Run only after the original Back check fails, therefore this comparison
+    // cannot turn a failed Back assertion into a passing receipt.
+    private static String runModalBackDifferential(Instrumentation instrumentation,
+            UiAutomation ui) {
+        String label = "Add reaction 2";
+        String shellResult;
+        try (android.os.ParcelFileDescriptor.AutoCloseInputStream result =
+                     new android.os.ParcelFileDescriptor.AutoCloseInputStream(
+                             ui.executeShellCommand("input keyevent KEYCODE_BACK"))) {
+            // This fixed platform command has no output on success. Drain its
+            // pipe so the window check cannot race the command launch.
+            while (result.read() != -1) { /* do not log shell output */ }
+            shellResult = modalDismissalState(ui, label);
+        } catch (Exception error) {
+            shellResult = "command-error";
+        }
+        String cancelResult = "not-needed";
+        if (hasApplicationText(ui, label)) {
+            try {
+                clickDialogButton(instrumentation, "Cancel");
+                cancelResult = modalDismissalState(ui, label);
+            } catch (AssertionError error) {
+                cancelResult = "unreachable";
+            }
+        }
+        return "shell:" + shellResult + ",cancel:" + cancelResult
+                + ",final:" + modalWindowState(ui, label);
+    }
+
+    private static String modalDismissalState(UiAutomation ui, String label) {
+        try {
+            awaitUi(2_000, "diagnostic modal exit", () -> !hasApplicationText(ui, label));
+            return "dismissed";
+        } catch (AssertionError error) {
+            return "still-visible";
+        }
     }
 
     // Report only bounded window-type/focus bits from this offline fixture.
